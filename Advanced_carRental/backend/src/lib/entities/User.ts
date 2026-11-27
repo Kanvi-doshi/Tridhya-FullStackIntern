@@ -1,0 +1,67 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  DeleteDateColumn,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  Index,
+} from "typeorm";
+
+import type { Relation } from "typeorm";
+import { Rental } from "./Rental.js";
+import { Role } from "./Role.js";
+
+@Entity("users")
+@Index("idx_users_email", ["email"], {
+  unique: true,
+  where: '"deleted_at" IS NULL',
+})
+export class User {
+  @PrimaryGeneratedColumn({ name: "user_id" })
+  user_id!: number;
+
+  @Column({ type: "varchar", length: 100 })
+  first_name!: string;
+
+  @Column({ type: "varchar", length: 100 })
+  last_name!: string;
+
+  @Column({ type: "varchar", length: 150 })
+  email!: string;
+
+  @Column({ type: "varchar", length: 255 })
+  password!: string;
+
+  @Column({ type: "varchar", length: 20 })
+  phone!: string;
+
+  @Column({ type: "int", name: "role_id" })
+  role_id!: number;
+
+  @ManyToOne(() => Role, (role) => role.users, {
+    nullable: false,
+    onDelete: "RESTRICT",
+  })
+  @JoinColumn({ name: "role_id" })
+  role!: Relation<Role>;
+
+  @OneToMany(() => Rental, (rental) => rental.user)
+  rentals!: Relation<Rental[]>;
+
+  @CreateDateColumn({ type: "timestamptz", name: "created_at" })
+  created_at!: Date;
+
+  @UpdateDateColumn({ type: "timestamptz", name: "updated_at" })
+  updated_at!: Date;
+
+  @DeleteDateColumn({
+    type: "timestamptz",
+    name: "deleted_at",
+    nullable: true,
+  })
+  deleted_at!: Date | null;
+}
