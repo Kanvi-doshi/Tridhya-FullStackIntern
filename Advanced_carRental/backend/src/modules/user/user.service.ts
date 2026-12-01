@@ -2,6 +2,7 @@ import { AppDataSource } from "../../lib/config/db.js";
 import { User } from "../../lib/entities/User.js";
 import { Role } from "../../lib/entities/Role.js";
 import bcrypt from "bcrypt";
+import { revokeAllUserTokens } from "../auth/auth.services.js";
 
 const userRepository = AppDataSource.getRepository(User);
 const roleRepository = AppDataSource.getRepository(Role);
@@ -134,8 +135,9 @@ export const changePassword = async (
     throw new Error("Current password is incorrect");
   }
 
-  user.password = await bcrypt.hash(newPassword, 10);
+  user.password = await bcrypt.hash(newPassword, 12);
   await userRepository.save(user);
+  await revokeAllUserTokens(user_id);
   return { message: "Password changed successfully" };
 };
 
@@ -174,5 +176,6 @@ export const deleteUser = async (user_id: number) => {
   }
 
   await userRepository.softDelete(user_id);
+  await revokeAllUserTokens(user_id);
   return { message: "User deleted successfully" };
 };

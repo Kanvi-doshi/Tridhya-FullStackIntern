@@ -8,23 +8,23 @@ const router = Router();
 router.use(authenticate);
 
 // Customer
-router.post("/", authorizeRoles("Customer"), paymentController.createPayment);
+router.post("/", authorizeRoles("User"), paymentController.createPayment);
 
 router.get(
   "/my-payments",
-  authorizeRoles("Customer"),
+  authorizeRoles("User"),
   paymentController.getMyPayments,
 );
 
 router.get(
   "/rental/:rental_id",
-  authorizeRoles("Customer"),
+  authorizeRoles("User"),
   paymentController.getPaymentByRentalId,
 );
 
 router.get(
   "/my-stats",
-  authorizeRoles("Customer"),
+  authorizeRoles("User"),
   paymentController.getCustomerPaymentStats,
 );
 

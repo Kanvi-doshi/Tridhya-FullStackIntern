@@ -25,6 +25,8 @@ export enum CarStatus {
 })
 @Index("IDX_cars_status", ["status"])
 @Index("IDX_cars_specifications", ["specifications"], { type: "gin" })
+@Index("IDX_cars_brand", ["brand"])
+@Index("IDX_cars_daily_rate", ["daily_rate"])
 export class Car {
   @PrimaryGeneratedColumn({ name: "car_id" })
   car_id!: number;
@@ -38,6 +40,9 @@ export class Car {
   @Column({ type: "smallint" })
   year!: number;
 
+  @Column({ type: "varchar", length: 500, name: "image_url", nullable: true })
+  image_url!: string | null;
+  
   @Column({
     type: "varchar",
     length: 30,

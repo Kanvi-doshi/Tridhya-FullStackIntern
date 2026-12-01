@@ -33,9 +33,26 @@ export class User {
   @Column({ type: "varchar", length: 150 })
   email!: string;
 
-  @Column({ type: "varchar", length: 255 })
+  @Column({ type: "varchar", length: 255, select: false })
   password!: string;
 
+  @Column({
+    type: "varchar",
+    length: 64,
+    name: "reset_token_hash",
+    nullable: true,
+    select: false,
+  })
+  reset_token_hash!: string | null;
+
+  @Column({
+    type: "timestamptz",
+    name: "reset_token_expires_at",
+    nullable: true,
+    select: false,
+  })
+  reset_token_expires_at!: Date | null;
+  
   @Column({ type: "varchar", length: 20 })
   phone!: string;
 

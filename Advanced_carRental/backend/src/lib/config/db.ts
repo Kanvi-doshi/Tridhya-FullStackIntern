@@ -19,7 +19,7 @@ export const AppDataSource = new DataSource({
 
   synchronize: false,
 
-  poolSize: Number(process.env.DB_POOL_SIZE || 10), // max connections in this app's pool
+  poolSize: Number(process.env.DB_POOL_SIZE || 10), 
   connectTimeoutMS: 5000, // give up if no connection in 5s
   extra: {
     idleTimeoutMillis: 30_000, // close connections idle for 30s
@@ -30,6 +30,6 @@ export const AppDataSource = new DataSource({
   logging: process.env.DB_LOGGING === "true", // for the query to be printed in the terminal
 
   entities: [path.join(currentDirectory, "../entities/**/*.{ts,js}")],
-  migrations: [path.join(currentDirectory, "../migrations/**/*.{ts,js}")],
+  migrations: [path.join(currentDirectory, "../../migrations/**/*.{ts,js}")],
   migrationsRun: false, // migrationsRun: false controls whether database migrations execute automatically when your application starts.
 });

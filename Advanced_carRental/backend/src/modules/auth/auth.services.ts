@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { IsNull } from "typeorm";
+import { sendPasswordResetEmail } from "../../lib/mailer.js";
 
 import { AppDataSource } from "../../lib/config/db.js";
 import { User } from "../../lib/entities/User.js";
@@ -11,6 +12,63 @@ import { RefreshToken } from "../../lib/entities/RefreshToken.js";
 const userRepository = AppDataSource.getRepository(User);
 const roleRepository = AppDataSource.getRepository(Role);
 const refreshRepository = AppDataSource.getRepository(RefreshToken);
+
+const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
+
+export const requestPasswordReset = async (email: string) => {
+  const user = await userRepository.findOne({ where: { email } });
+  if (!user) return;
+
+  const rawToken = crypto.randomBytes(32).toString("hex");
+
+  // Overwrites any earlier pending token, so only the newest link works
+  await userRepository.update(user.user_id, {
+    reset_token_hash: hashRefreshToken(rawToken),
+    reset_token_expires_at: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+  });
+
+  const baseUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+  await sendPasswordResetEmail(
+    user.email,
+    `${baseUrl}/reset-password?token=${rawToken}`,
+  );
+};
+
+export const resetPassword = async (rawToken: string, newPassword: string) => {
+  const tokenHash = hashRefreshToken(rawToken);
+  const newHash = await bcrypt.hash(newPassword, 12);
+
+  await AppDataSource.transaction(async (em) => {
+    // Atomic single use: the row only matches while the token is set and unexpired,and the same statement clears it, so two simultaneous requests can't both win
+
+    const result = await em
+      .createQueryBuilder()
+      .update(User)
+      .set({
+        password: newHash,
+        reset_token_hash: null,
+        reset_token_expires_at: null,
+      })
+      .where("reset_token_hash = :tokenHash", { tokenHash })
+      .andWhere("reset_token_expires_at > now()")
+      .andWhere("deleted_at IS NULL")
+      .returning(["user_id"])
+      .execute();
+
+    if (!result.raw?.length) {
+      throw createError("Invalid or expired reset token", 400);
+    }
+
+    const user_id: number = result.raw[0].user_id;
+    // Sign the user out everywhere
+    await em
+      .createQueryBuilder()
+      .update(RefreshToken)
+      .set({ revoked_at: new Date() })
+      .where("user_id = :user_id AND revoked_at IS NULL", { user_id })
+      .execute();
+  });
+};
 
 const createError = (message: string, statusCode: number) =>
   Object.assign(new Error(message), { statusCode });
@@ -60,10 +118,8 @@ const generateRefreshToken = async (user: User) => {
     { expiresIn: "7d" },
   );
 
-  const tokenHash = hashRefreshToken(refreshToken);
-
+  const tokenHash = hashRefreshToken(refreshToken);  
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
   const tokenRecord = refreshRepository.create({
     user,
     token_hash: tokenHash,
@@ -80,17 +136,10 @@ const generateRefreshToken = async (user: User) => {
 };
 
 // CREATE BOTH TOKENS
-const createTokenPair = async (user: User) => {
-  const accessToken = generateAccessToken(user);
-
-  const { refreshToken, expiresAt } = await generateRefreshToken(user);
-
-  return {
-    accessToken,
-    refreshToken,
-    expiresAt,
-  };
-};
+const createTokenPair = async (user: User) => ({
+  accessToken: generateAccessToken(user),
+  ...(await generateRefreshToken(user)),
+});
 
 // REGISTER CUSTOMER
 export const register = async (data: {
@@ -110,11 +159,11 @@ export const register = async (data: {
   }
 
   const customerRole = await roleRepository.findOne({
-    where: { role_name: "Customer" },
+    where: { role_name: "User" },
   });
 
   if (!customerRole) {
-    throw createError("Customer role not found", 500);
+    throw createError("user role not found", 500);
   }
 
   const hashedPassword = await bcrypt.hash(data.password, 12);
@@ -128,7 +177,13 @@ export const register = async (data: {
     role: customerRole,
   });
 
-  const savedUser = await userRepository.save(user);
+  let savedUser: User;
+  try {
+    savedUser = await userRepository.save(user);
+  } catch (e: any) {
+    if (e?.code === "23505") throw createError("Email already registered", 409);
+    throw e;
+  }
 
   return {
     user_id: savedUser.user_id,
@@ -140,23 +195,18 @@ export const register = async (data: {
 };
 
 // LOGIN
+const DUMMY_HASH = bcrypt.hashSync("dummy-password", 12);
+
 export const login = async (email: string, password: string) => {
-  const user = await userRepository.findOne({
-    where: { email },
-    relations: {
-      role: true,
-    },
-  });
+  const user = await userRepository
+    .createQueryBuilder("user")
+    .addSelect("user.password")
+    .leftJoinAndSelect("user.role", "role")
+    .where("user.email = :email", { email })
+    .getOne();
 
-  if (!user) {
-    throw createError("Invalid email or password", 401);
-  }
-
-  const passwordMatch = await bcrypt.compare(password, user.password);
-
-  if (!passwordMatch) {
-    throw createError("Invalid email or password", 401);
-  }
+  const ok = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+  if (!user || !ok) throw createError("Invalid email or password", 401);
 
   const tokens = await createTokenPair(user);
 
@@ -170,6 +220,15 @@ export const login = async (email: string, password: string) => {
     },
     ...tokens,
   };
+};
+
+export const revokeAllUserTokens = async (user_id: number) => {
+  await refreshRepository
+    .createQueryBuilder()
+    .update()
+    .set({ revoked_at: new Date() })
+    .where("user_id = :user_id AND revoked_at IS NULL", { user_id })
+    .execute();
 };
 
 // REFRESH ACCESS TOKEN AND ROTATE REFRESH TOKEN
@@ -198,23 +257,22 @@ export const refreshAccessToken = async (oldToken: string) => {
   const tokenHash = hashRefreshToken(oldToken);
 
   const storedToken = await refreshRepository.findOne({
-    where: {
-      token_hash: tokenHash,
-      revoked_at: IsNull(),
-    },
-    relations: {
-      user: {
-        role: true,
-      },
-    },
+    where: { token_hash: tokenHash },
+    relations: { user: { role: true } },
   });
 
   if (
-    !storedToken ||
-    storedToken.expires_at <= new Date() ||
-    storedToken.user.user_id !== decoded.user_id
+    !storedToken?.user ||
+    storedToken.user.user_id !== decoded.user_id ||
+    storedToken.expires_at <= new Date()
   ) {
     throw createError("Invalid or expired refresh token", 401);
+  }
+
+  if (storedToken.revoked_at) {
+    // A rotated token was presented again: assume theft, kill all sessions
+    await revokeAllUserTokens(storedToken.user.user_id);
+    throw createError("Refresh token reuse detected", 401);
   }
 
   // Revoke old refresh token only if it is still active.

@@ -1,5 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
 import * as authService from "../auth/auth.services.js";
+import {
+  loginSchema,
+  registerSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from "./auth.schema.js";
 
 const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
@@ -51,14 +57,8 @@ export const register = async (
       });
       return;
     }
-
-    const user = await authService.register({
-      first_name: first_name.trim(),
-      last_name: last_name.trim(),
-      email: email.trim().toLowerCase(),
-      password,
-      phone: phone.trim(),
-    });
+    const data = registerSchema.parse(req.body);
+    const user = await authService.register(data);
 
     res.status(201).json({
       success: true,
@@ -77,7 +77,7 @@ export const login = async (
   next: NextFunction,
 ) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = loginSchema.parse(req.body);
 
     if (
       typeof email !== "string" ||
@@ -92,13 +92,9 @@ export const login = async (
       return;
     }
 
-    const result = await authService.login(
-      email.trim().toLowerCase(),
-      password,
-    );
+    const result = await authService.login(email, password);
 
     setRefreshCookie(res, result.refreshToken);
-
     res.status(200).json({
       success: true,
       message: "Login successful",
@@ -138,6 +134,46 @@ export const refresh = async (
     });
   } catch (error) {
     res.clearCookie("refreshToken", cookieOptions);
+    next(error);
+  }
+};
+
+export const forgotPassword = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { email } = forgotPasswordSchema.parse(req.body);
+
+    // Not awaited: response time must not reveal whether the email exists
+    authService.requestPasswordReset(email).catch((err) => console.error(err));
+
+    res.status(200).json({
+      success: true,
+      message: "If that email is registered, a reset link has been sent",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// RESET PASSWORD
+export const resetPassword = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { token, newPassword } = resetPasswordSchema.parse(req.body);
+    await authService.resetPassword(token, newPassword);
+
+    res.clearCookie("refreshToken", cookieOptions);
+    res.status(200).json({
+      success: true,
+      message: "Password reset successful. Please log in again.",
+    });
+  } catch (error) {
     next(error);
   }
 };

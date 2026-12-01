@@ -1,6 +1,7 @@
 import type { Response } from "express";
 import type { AuthRequest } from "../../lib/middleware/auth.middleware.js";
 import * as userService from "../../modules/user/user.service.js";
+import { changePasswordSchema } from "../../modules/auth/auth.schema.js";
 
 // Get all users
 export const getAllUsers = async (req: AuthRequest, res: Response) => {
@@ -140,7 +141,8 @@ export const updateMyProfile = async (req: AuthRequest, res: Response) => {
 // Change password
 export const changePassword = async (req: AuthRequest, res: Response) => {
   try {
-    const { currentPassword, newPassword, confirmPassword } = req.body;
+    const { currentPassword, newPassword, confirmPassword } =
+      changePasswordSchema.parse(req.body);
 
     if (!currentPassword || !newPassword || !confirmPassword) {
       return res.status(400).json({

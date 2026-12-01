@@ -11,7 +11,12 @@ router.use(authenticate);
 router.get("/me", userController.getMyProfile);
 router.put("/me", userController.updateMyProfile);
 router.get("/", authorizeRoles("Admin", "Staff"), userController.getAllUsers);
-router.get("/:id", authorizeRoles("Admin", "Staff"), userController.getUserById);
+router.patch("/me/password", userController.changePassword);
+router.get(
+  "/:id",
+  authorizeRoles("Admin", "Staff"),
+  userController.getUserById,
+);
 router.patch(
   "/:id/role",
   authorizeRoles("Admin"),

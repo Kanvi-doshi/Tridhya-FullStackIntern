@@ -46,7 +46,7 @@ async function seed() {
     // ---------- Roles ----------
     const roles = await em.save(
       Role,
-      ["user", "staff", "admin"].map((role_name) =>
+      ["customer", "staff", "admin"].map((role_name) =>
         em.create(Role, { role_name }),
       ),
     );

@@ -7,29 +7,29 @@ const router = Router();
 router.use(authenticate);
 
 // Customer
-router.post("/", authorizeRoles("Customer"), rentalController.createRental);
+router.post("/", authorizeRoles("User"), rentalController.createRental);
 
 router.get(
   "/my-rentals",
-  authorizeRoles("Customer"),
+  authorizeRoles("User"),
   rentalController.getMyRentals,
 );
 
 router.get(
   "/history",
-  authorizeRoles("Customer"),
+  authorizeRoles("User"),
   rentalController.getRentalHistory,
 );
 
 router.get(
   "/my-stats",
-  authorizeRoles("Customer"),
+  authorizeRoles("User"),
   rentalController.getCustomerDashboardStats,
 );
 
 router.patch(
   "/:id/cancel",
-  authorizeRoles("Customer"),
+  authorizeRoles("User"),
   rentalController.cancelRental,
 );
 
