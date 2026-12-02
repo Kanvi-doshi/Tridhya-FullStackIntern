@@ -16,94 +16,32 @@ const cookieOptions = {
 };
 
 const setRefreshCookie = (res: Response, token: string) => {
-  const days = Number(process.env.REFRESH_TOKEN_DAYS || 7);
   res.cookie("refreshToken", token, {
     ...cookieOptions,
-    maxAge: days * 24 * 60 * 60 * 1000,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 };
 
 // REGISTER
-export const register = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  try {
-    const { first_name, last_name, email, password, phone } = req.body;
-
-    if (
-      !first_name?.trim() ||
-      !last_name?.trim() ||
-      !email?.trim() ||
-      !password ||
-      !phone?.trim()
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
-      return;
-    }
-
-    if (
-      typeof password !== "string" ||
-      password.length < 8 ||
-      password.length > 72
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Password must be between 8 and 72 characters",
-      });
-      return;
-    }
-    const data = registerSchema.parse(req.body);
-    const user = await authService.register(data);
-
-    res.status(201).json({
-      success: true,
-      message: "Registration successful",
-      user,
-    });
-  } catch (error) {
-    next(error);
-  }
+export const register = async (req: Request, res: Response) => {
+  const user = await authService.register(registerSchema.parse(req.body));
+  res
+    .status(201)
+    .json({ success: true, message: "Registration successful", user });
 };
 
 // LOGIN
-export const login = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  try {
-    const { email, password } = loginSchema.parse(req.body);
+export const login = async (req: Request, res: Response) => {
+  const { email, password } = loginSchema.parse(req.body);
+  const result = await authService.login(email, password);
 
-    if (
-      typeof email !== "string" ||
-      typeof password !== "string" ||
-      !email.trim() ||
-      !password
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Email and password are required",
-      });
-      return;
-    }
-
-    const result = await authService.login(email, password);
-
-    setRefreshCookie(res, result.refreshToken);
-    res.status(200).json({
-      success: true,
-      message: "Login successful",
-      user: result.user,
-      accessToken: result.accessToken,
-    });
-  } catch (error) {
-    next(error);
-  }
+  setRefreshCookie(res, result.refreshToken);
+  res.status(200).json({
+    success: true,
+    message: "Login successful",
+    user: result.user,
+    accessToken: result.accessToken,
+  });
 };
 
 // REFRESH TOKEN
@@ -145,7 +83,6 @@ export const forgotPassword = async (
 ) => {
   try {
     const { email } = forgotPasswordSchema.parse(req.body);
-
     // Not awaited: response time must not reveal whether the email exists
     authService.requestPasswordReset(email).catch((err) => console.error(err));
 
@@ -190,9 +127,7 @@ export const logout = async (
     if (refreshToken) {
       await authService.logout(refreshToken);
     }
-
     res.clearCookie("refreshToken", cookieOptions);
-
     res.status(200).json({
       success: true,
       message: "Logout successful",

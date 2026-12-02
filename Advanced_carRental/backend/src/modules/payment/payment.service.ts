@@ -1,261 +1,219 @@
 import { AppDataSource } from "../../lib/config/db.js";
-import { Payment, PaymentMethod, PaymentStatus } from "../../lib/entities/Payments.js";
+import { Payment, PaymentStatus } from "../../lib/entities/Payments.js";
 import { Rental, RentalStatus } from "../../lib/entities/Rental.js";
+import type {
+  CreatePaymentInput,
+  ListPaymentsQuery,
+} from "./payment.schema.js";
 
 const paymentRepository = AppDataSource.getRepository(Payment);
-const rentalRepository = AppDataSource.getRepository(Rental);
 
-// Create payment
-export const createPayment = async (
-  user_id: number,
-  data: {
-    rental_id: number;
-    payment_method: PaymentMethod;
-  },
-) => {
-  const queryRunner = AppDataSource.createQueryRunner();
+const createError = (message: string, statusCode: number) =>
+  Object.assign(new Error(message), { statusCode });
 
-  await queryRunner.connect();
-  await queryRunner.startTransaction();
-
-  try {
-    const rental = await queryRunner.manager.findOne(Rental, {
-      where: {
+// CREATE PAYMENT (also retries a failed payment on the same row)
+export const createPayment = (user_id: number, data: CreatePaymentInput) =>
+  AppDataSource.transaction(async (em) => {
+    // The rental row is the lock for a booking and its payment (updateRentalStatus and  updatePaymentStatus lock it first too, so they can never deadlock). The user_id condition also proves the rental belongs to the caller.
+    const rental = await em
+      .createQueryBuilder(Rental, "rental")
+      .setLock("pessimistic_write")
+      .where("rental.rental_id = :rental_id AND rental.user_id = :user_id", {
         rental_id: data.rental_id,
-        user: { user_id },
-      },
-      relations: {
-        user: true,
-        car: true,
-      },
-      lock: {
-        mode: "pessimistic_write",
-      },
-    });
+        user_id,
+      })
+      .getOne();
+    if (!rental) throw createError("Rental not found", 404);
 
-    if (!rental) {
-      throw new Error("Rental not found");
+    if (
+      rental.status !== RentalStatus.PENDING &&
+      rental.status !== RentalStatus.CONFIRMED
+    ) {
+      throw createError(
+        "Payment is only allowed for pending or confirmed rentals",
+        409,
+      );
     }
 
-    if (rental.status !== RentalStatus.PENDING) {
-      throw new Error("Payment is only allowed for pending rentals");
+    const existing = await em.findOne(Payment, {
+      where: { rental: { rental_id: rental.rental_id } },
+    });
+    if (existing && existing.payment_status !== PaymentStatus.FAILED) {
+      throw createError("A payment already exists for this rental", 409);
     }
 
-    const existingPayment = await queryRunner.manager.findOne(Payment, {
-      where: {
-        rental: { rental_id: data.rental_id },
-      },
-    });
-
-    if (existingPayment) {
-      throw new Error("Payment already exists for this rental");
-    }
-
-    const payment = queryRunner.manager.create(Payment, {
-      rental,
-      amount: rental.total_amount,
-      payment_method: data.payment_method,
-      payment_status: PaymentStatus.PENDING,
-      paid_at: null,
-    });
-
-    const savedPayment = await queryRunner.manager.save(Payment, payment);
-
-    await queryRunner.commitTransaction();
-
-    return await paymentRepository.findOne({
-      where: { payment_id: savedPayment.payment_id },
-      relations: {
-        rental: true,
-      },
-    });
-  } catch (error) {
-    await queryRunner.rollbackTransaction();
-    throw error;
-  } finally {
-    await queryRunner.release();
-  }
-};
-
-// Get payment by ID
-export const getPaymentById = async (payment_id: number) => {
-  return await paymentRepository.findOne({
-    where: { payment_id },
-    relations: {
-      rental: {
-        user: true,
-        car: true,
-      },
-    },
+    // Earlier failed attempts stay visible in audit_logs
+    const payment =
+      existing ?? em.create(Payment, { rental, amount: rental.total_amount });
+    payment.payment_method = data.payment_method;
+    payment.payment_status = PaymentStatus.PENDING;
+    payment.paid_at = null;
+    return em.save(payment);
   });
-};
 
-// Get payment by rental ID
-export const getPaymentByRentalId = async (
-  rental_id: number,
+// LIST PAYMENTS: staff list and "my payments" use this one function.
+// Pass user_id for a customer (own payments only); leave it out for Staff/Admin.
+export const getPayments = async (
+  q: ListPaymentsQuery & { payment_id?: number },
   user_id?: number,
 ) => {
-  const query = paymentRepository
+  const qb = paymentRepository
     .createQueryBuilder("payment")
     .leftJoinAndSelect("payment.rental", "rental")
     .leftJoinAndSelect("rental.car", "car")
-    .leftJoinAndSelect("rental.user", "user")
-    .where("rental.rental_id = :rental_id", { rental_id });
-
-  if (user_id !== undefined) {
-    query.andWhere("user.user_id = :user_id", { user_id });
-  }
-
-  return await query.getOne();
-};
-
-// Get logged-in customer's payments
-export const getMyPayments = async (user_id: number) => {
-  return await paymentRepository
-    .createQueryBuilder("payment")
-    .leftJoinAndSelect("payment.rental", "rental")
-    .leftJoinAndSelect("rental.car", "car")
-    .where("rental.user_id = :user_id", { user_id })
     .orderBy("payment.created_at", "DESC")
-    .getMany();
-};
+    .addOrderBy("payment.payment_id", "DESC")
+    .skip((q.page - 1) * q.limit)
+    .take(q.limit);
 
-// Get all payments (Admin / Staff)
-export const getAllPayments = async () => {
-  return await paymentRepository.find({
-    relations: {
-      rental: {
-        user: true,
-        car: true,
-      },
-    },
-    order: {
-      created_at: "DESC",
-    },
-  });
-};
-
-// Update payment status (Admin / Staff)
-export const updatePaymentStatus = async (
-  payment_id: number,
-  payment_status: PaymentStatus,
-) => {
-  const queryRunner = AppDataSource.createQueryRunner();
-
-  await queryRunner.connect();
-  await queryRunner.startTransaction();
-
-  try {
-    const payment = await queryRunner.manager.findOne(Payment, {
-      where: { payment_id },
-      relations: {
-        rental: true,
-      },
-      lock: {
-        mode: "pessimistic_write",
-      },
-    });
-
-    if (!payment) {
-      throw new Error("Payment not found");
-    }
-
-    if (payment.payment_status !== PaymentStatus.PENDING) {
-      throw new Error("Only pending payments can be updated");
-    }
-
-    if (payment_status === PaymentStatus.PENDING) {
-      throw new Error("Payment is already pending");
-    }
-
-    payment.payment_status = payment_status;
-    payment.paid_at =
-      payment_status === PaymentStatus.COMPLETED ? new Date() : null;
-
-    await queryRunner.manager.save(Payment, payment);
-
-    if (payment_status === PaymentStatus.COMPLETED) {
-      payment.rental.status = RentalStatus.CONFIRMED;
-
-      await queryRunner.manager.save(Rental, payment.rental);
-    }
-
-    await queryRunner.commitTransaction();
-
-    return await paymentRepository.findOne({
-      where: { payment_id },
-      relations: {
-        rental: true,
-      },
-    });
-  } catch (error) {
-    await queryRunner.rollbackTransaction();
-    throw error;
-  } finally {
-    await queryRunner.release();
+  // Staff also see who paid; only safe columns are selected (never the password)
+  if (!user_id) {
+    qb.leftJoin("rental.user", "user").addSelect([
+      "user.user_id",
+      "user.first_name",
+      "user.last_name",
+      "user.email",
+      "user.phone",
+    ]);
   }
+
+  const filters: [column: string, value: unknown][] = [
+    ["payment.payment_id", q.payment_id],
+    ["payment.payment_status", q.payment_status],
+    ["payment.payment_method", q.payment_method],
+    ["payment.rental_id", q.rental_id],
+    ["rental.user_id", user_id],
+  ];
+  filters.forEach(([column, value], i) => {
+    if (value !== undefined)
+      qb.andWhere(`${column} = :f${i}`, { [`f${i}`]: value });
+  });
+
+  const [payments, total] = await qb.getManyAndCount();
+
+  return {
+    payments,
+    pagination: {
+      total,
+      page: q.page,
+      limit: q.limit,
+      totalPages: Math.ceil(total / q.limit),
+    },
+  };
 };
 
-// Customer dashboard payment statistics
-export const getCustomerPaymentStats = async (user_id: number) => {
-  const payments = await paymentRepository
+// GET ONE PAYMENT by payment_id (staff) or rental_id (customer; user_id limits it to their own)
+export const getPayment = async (
+  filter: { payment_id?: number; rental_id?: number },
+  user_id?: number,
+) => {
+  const { payments } = await getPayments(
+    { page: 1, limit: 1, ...filter },
+    user_id,
+  );
+  if (!payments[0]) throw createError("Payment not found", 404);
+  return payments[0];
+};
+
+// UPDATE PAYMENT STATUS (verify / fail / refund) and keep the rental in step
+export const updatePaymentStatus = (
+  payment_id: number,
+  status: PaymentStatus,
+) =>
+  AppDataSource.transaction(async (em) => {
+    const payment = await em.findOne(Payment, {
+      where: { payment_id },
+      relations: { rental: true },
+    });
+    if (!payment) throw createError("Payment not found", 404);
+
+    const allowed: Record<PaymentStatus, PaymentStatus[]> = {
+      [PaymentStatus.PENDING]: [PaymentStatus.COMPLETED, PaymentStatus.FAILED],
+      [PaymentStatus.COMPLETED]: [PaymentStatus.REFUNDED],
+      [PaymentStatus.FAILED]: [],
+      [PaymentStatus.REFUNDED]: [],
+    };
+    if (!allowed[payment.payment_status].includes(status)) {
+      throw createError(
+        `Cannot change payment status from ${payment.payment_status} to ${status}`,
+        409,
+      );
+    }
+
+    // Lock the rental first (same order as everywhere else), then read its current status
+    const rental = await em
+      .createQueryBuilder(Rental, "rental")
+      .setLock("pessimistic_write")
+      .where("rental.rental_id = :rental_id", {
+        rental_id: payment.rental.rental_id,
+      })
+      .getOne();
+    if (!rental) throw createError("Rental not found", 404);
+
+    const notStarted =
+      rental.status === RentalStatus.PENDING ||
+      rental.status === RentalStatus.CONFIRMED;
+    if (status !== PaymentStatus.FAILED && !notStarted) {
+      throw createError(
+        `Rental is ${rental.status}, so this payment can no longer be changed to ${status}`,
+        409,
+      );
+    }
+
+    // The WHERE on the old status makes this safe even if someone else changed it meanwhile
+    const paid_at =
+      status === PaymentStatus.COMPLETED ? new Date() : payment.paid_at;
+    const updated = await em.update(
+      Payment,
+      { payment_id, payment_status: payment.payment_status },
+      { payment_status: status, paid_at },
+    );
+    if (updated.affected !== 1)
+      throw createError(
+        "Payment was changed by someone else, please retry",
+        409,
+      );
+
+    if (
+      status === PaymentStatus.COMPLETED &&
+      rental.status === RentalStatus.PENDING
+    ) {
+      rental.status = RentalStatus.CONFIRMED;
+      await em.save(rental);
+    }
+    if (status === PaymentStatus.REFUNDED) {
+      rental.status = RentalStatus.CANCELLED; // a refund cancels the booking and frees the dates
+      await em.save(rental);
+    }
+
+    return Object.assign(payment, { payment_status: status, paid_at, rental });
+  });
+
+// STATS: one grouped query for both dashboards (user_id given = customer, otherwise business-wide)
+export const getPaymentStats = async (user_id?: number) => {
+  const qb = paymentRepository
     .createQueryBuilder("payment")
     .leftJoin("payment.rental", "rental")
-    .where("rental.user_id = :user_id", { user_id })
-    .select("COUNT(payment.payment_id)", "totalPayments")
-    .addSelect(
-      "COUNT(*) FILTER (WHERE payment.payment_status = :completed)",
-      "completedPayments",
-    )
-    .addSelect(
-      "COUNT(*) FILTER (WHERE payment.payment_status = :pending)",
-      "pendingPayments",
-    )
-    .addSelect(
-      "COUNT(*) FILTER (WHERE payment.payment_status = :failed)",
-      "failedPayments",
-    )
-    .addSelect(
-      "COALESCE(SUM(payment.amount) FILTER (WHERE payment.payment_status = :completed), 0)",
-      "totalPaid",
-    )
-    .setParameters({
-      completed: PaymentStatus.COMPLETED,
-      pending: PaymentStatus.PENDING,
-      failed: PaymentStatus.FAILED,
-    })
-    .getRawOne();
+    .select("payment.payment_status", "status")
+    .addSelect("COUNT(*)::int", "count")
+    .addSelect("COALESCE(SUM(payment.amount), 0)", "amount")
+    .groupBy("payment.payment_status");
+  if (user_id) qb.where("rental.user_id = :user_id", { user_id });
 
-  return payments;
-};
+  const rows = await qb.getRawMany<{
+    status: PaymentStatus;
+    count: number;
+    amount: string;
+  }>();
+  const by = Object.fromEntries(rows.map((r) => [r.status, r]));
 
-// Admin payment statistics
-export const getAdminPaymentStats = async () => {
-  const payments = await paymentRepository
-    .createQueryBuilder("payment")
-    .select("COUNT(payment.payment_id)", "totalPayments")
-    .addSelect(
-      "COUNT(*) FILTER (WHERE payment.payment_status = :completed)",
-      "completedPayments",
-    )
-    .addSelect(
-      "COUNT(*) FILTER (WHERE payment.payment_status = :pending)",
-      "pendingPayments",
-    )
-    .addSelect(
-      "COUNT(*) FILTER (WHERE payment.payment_status = :failed)",
-      "failedPayments",
-    )
-    .addSelect(
-      "COALESCE(SUM(payment.amount) FILTER (WHERE payment.payment_status = :completed), 0)",
-      "totalRevenue",
-    )
-    .setParameters({
-      completed: PaymentStatus.COMPLETED,
-      pending: PaymentStatus.PENDING,
-      failed: PaymentStatus.FAILED,
-    })
-    .getRawOne();
-
-  return payments;
+  return {
+    totalPayments: rows.reduce((sum, r) => sum + r.count, 0),
+    pendingPayments: by[PaymentStatus.PENDING]?.count ?? 0,
+    completedPayments: by[PaymentStatus.COMPLETED]?.count ?? 0,
+    failedPayments: by[PaymentStatus.FAILED]?.count ?? 0,
+    refundedPayments: by[PaymentStatus.REFUNDED]?.count ?? 0,
+    totalPaid: by[PaymentStatus.COMPLETED]?.amount ?? "0.00",
+    totalRefunded: by[PaymentStatus.REFUNDED]?.amount ?? "0.00",
+  };
 };

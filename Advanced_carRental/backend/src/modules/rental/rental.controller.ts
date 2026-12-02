@@ -1,273 +1,113 @@
 import type { Response } from "express";
+import { z } from "zod";
 import type { AuthRequest } from "../../lib/middleware/auth.middleware.js";
-import * as rentalService from "../../modules/rental/rental.services.js";
 import { RentalStatus } from "../../lib/entities/Rental.js";
+import * as rentalService from "./rental.services.js";
+import {
+  createRentalSchema,
+  listRentalsSchema,
+  updateStatusSchema,
+} from "./rental.schema.js";
 
-// Create rental
+const idSchema = z.coerce.number().int().positive();
+const rentalId = (req: AuthRequest) => idSchema.parse(req.params.id);
+
+// Customer: create a booking
 export const createRental = async (req: AuthRequest, res: Response) => {
-  try {
-    const { car_id, start_date, end_date } = req.body;
-
-    if (!car_id || !start_date || !end_date) {
-      return res.status(400).json({
-        success: false,
-        message: "Car ID, start date and end date are required",
-      });
-    }
-
-    if (!Number.isInteger(car_id) || car_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid car ID",
-      });
-    }
-
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-
-    if (!dateRegex.test(start_date) || !dateRegex.test(end_date)) {
-      return res.status(400).json({
-        success: false,
-        message: "Dates must be in YYYY-MM-DD format",
-      });
-    }
-
-    const start = new Date(`${start_date}T00:00:00Z`);
-    const end = new Date(`${end_date}T00:00:00Z`);
-
-    if (
-      Number.isNaN(start.getTime()) ||
-      Number.isNaN(end.getTime()) ||
-      start.toISOString().slice(0, 10) !== start_date ||
-      end.toISOString().slice(0, 10) !== end_date
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid rental dates",
-      });
-    }
-
-    if (start_date > end_date) {
-      return res.status(400).json({
-        success: false,
-        message: "End date must be after or equal to start date",
-      });
-    }
-
-    const rental = await rentalService.createRental(req.user!.user_id, {
-      car_id,
-      start_date,
-      end_date,
-    });
-
-    return res.status(201).json({
+  const rental = await rentalService.createRental(
+    req.user!.user_id,
+    createRentalSchema.parse(req.body),
+  );
+  res
+    .status(201)
+    .json({
       success: true,
       message: "Rental created successfully",
       data: rental,
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to create rental";
-
-    const statusCode =
-      message === "User not found" || message === "Car not found" ? 404 : 400;
-
-    return res.status(statusCode).json({
-      success: false,
-      message,
-    });
-  }
 };
 
-// Get my rentals
+// Customer: my rentals
 export const getMyRentals = async (req: AuthRequest, res: Response) => {
-  try {
-    const rentals = await rentalService.getMyRentals(req.user!.user_id);
-
-    return res.status(200).json({
-      success: true,
-      data: rentals,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch rentals",
-    });
-  }
+  const { rentals, pagination } = await rentalService.getRentals(
+    listRentalsSchema.parse(req.query),
+    req.user!.user_id,
+  );
+  res.status(200).json({ success: true, data: rentals, pagination });
 };
 
-// Get rental by ID
-export const getRentalById = async (req: AuthRequest, res: Response) => {
-  try {
-    const rental_id = Number(req.params.id);
-
-    if (!Number.isInteger(rental_id) || rental_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid rental ID",
-      });
-    }
-
-    const rental = await rentalService.getRentalById(rental_id);
-
-    if (!rental) {
-      return res.status(404).json({
-        success: false,
-        message: "Rental not found",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      data: rental,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch rental",
-    });
-  }
-};
-
-// Get all rentals (Admin / Staff)
-export const getAllRentals = async (req: AuthRequest, res: Response) => {
-  try {
-    const rentals = await rentalService.getAllRentals();
-
-    return res.status(200).json({
-      success: true,
-      data: rentals,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch rentals",
-    });
-  }
-};
-
-// Get rental history
+// Customer: completed rentals only
 export const getRentalHistory = async (req: AuthRequest, res: Response) => {
-  try {
-    const rentals = await rentalService.getRentalHistory(req.user!.user_id);
-
-    return res.status(200).json({
-      success: true,
-      data: rentals,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch rental history",
-    });
-  }
+  const { rentals, pagination } = await rentalService.getRentals(
+    { ...listRentalsSchema.parse(req.query), status: RentalStatus.COMPLETED },
+    req.user!.user_id,
+  );
+  res.status(200).json({ success: true, data: rentals, pagination });
 };
 
-// Update rental status (Admin / Staff)
+// Staff/Admin: all rentals
+export const getAllRentals = async (req: AuthRequest, res: Response) => {
+  const { rentals, pagination } = await rentalService.getRentals(
+    listRentalsSchema.parse(req.query),
+  );
+  res.status(200).json({ success: true, data: rentals, pagination });
+};
+
+// Everyone: one rental (customers only see their own)
+export const getRentalById = async (req: AuthRequest, res: Response) => {
+  const isStaff = ["Staff", "Admin"].includes(req.user!.role);
+  const rental = await rentalService.getRentalById(
+    rentalId(req),
+    isStaff ? undefined : req.user!.user_id,
+  );
+  res.status(200).json({ success: true, data: rental });
+};
+
+// Staff/Admin: confirm, reject, pick up, return
 export const updateRentalStatus = async (req: AuthRequest, res: Response) => {
-  try {
-    const rental_id = Number(req.params.id);
-    const { status } = req.body;
-
-    if (!Number.isInteger(rental_id) || rental_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid rental ID",
-      });
-    }
-
-    if (!Object.values(RentalStatus).includes(status)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid rental status",
-      });
-    }
-
-    const rental = await rentalService.updateRentalStatus(rental_id, status);
-
-    return res.status(200).json({
+  const { status } = updateStatusSchema.parse(req.body);
+  const rental = await rentalService.updateRentalStatus(rentalId(req), status);
+  res
+    .status(200)
+    .json({
       success: true,
       message: "Rental status updated successfully",
       data: rental,
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to update rental";
-
-    return res.status(message === "Rental not found" ? 404 : 400).json({
-      success: false,
-      message,
-    });
-  }
 };
 
-// Cancel rental (Customer)
+// Customer: cancel own rental
 export const cancelRental = async (req: AuthRequest, res: Response) => {
-  try {
-    const rental_id = Number(req.params.id);
-
-    if (!Number.isInteger(rental_id) || rental_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid rental ID",
-      });
-    }
-
-    const rental = await rentalService.cancelRental(
-      rental_id,
-      req.user!.user_id,
-    );
-
-    return res.status(200).json({
+  const rental = await rentalService.updateRentalStatus(
+    rentalId(req),
+    RentalStatus.CANCELLED,
+    req.user!.user_id,
+  );
+  res
+    .status(200)
+    .json({
       success: true,
       message: "Rental cancelled successfully",
       data: rental,
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to cancel rental";
-
-    return res.status(message === "Rental not found" ? 404 : 400).json({
-      success: false,
-      message,
-    });
-  }
 };
 
-// Customer dashboard statistics
+// Customer dashboard
 export const getCustomerDashboardStats = async (
   req: AuthRequest,
   res: Response,
 ) => {
-  try {
-    const stats = await rentalService.getCustomerDashboardStats(
-      req.user!.user_id,
-    );
-
-    return res.status(200).json({
+  res
+    .status(200)
+    .json({
       success: true,
-      data: stats,
+      data: await rentalService.getRentalStats(req.user!.user_id),
     });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch dashboard statistics",
-    });
-  }
 };
 
-// Admin dashboard statistics
-export const getAdminRentalStats = async (req: AuthRequest, res: Response) => {
-  try {
-    const stats = await rentalService.getAdminRentalStats();
-
-    return res.status(200).json({
-      success: true,
-      data: stats,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch rental statistics",
-    });
-  }
+// Admin dashboard
+export const getAdminRentalStats = async (_req: AuthRequest, res: Response) => {
+  res
+    .status(200)
+    .json({ success: true, data: await rentalService.getRentalStats() });
 };

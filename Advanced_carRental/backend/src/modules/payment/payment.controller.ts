@@ -1,237 +1,108 @@
 import type { Response } from "express";
+import { z } from "zod";
 import type { AuthRequest } from "../../lib/middleware/auth.middleware.js";
+import { PaymentStatus } from "../../lib/entities/Payments.js";
+import * as paymentService from "./payment.service.js";
+import {
+  createPaymentSchema,
+  listPaymentsSchema,
+  updatePaymentStatusSchema,
+} from "./payment.schema.js";
 
-import * as paymentService from "../../modules/payment/payment.service.js";
-import { PaymentMethod, PaymentStatus } from "../../lib/entities/Payments.js";
+const idSchema = z.coerce.number().int().positive();
 
-// Create payment
+// Customer: pay for a rental
 export const createPayment = async (req: AuthRequest, res: Response) => {
-  try {
-    const { rental_id, payment_method } = req.body;
-
-    if (!rental_id || !payment_method) {
-      return res.status(400).json({
-        success: false,
-        message: "Rental ID and payment method are required",
-      });
-    }
-
-    if (!Number.isInteger(rental_id) || rental_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid rental ID",
-      });
-    }
-
-    if (!Object.values(PaymentMethod).includes(payment_method)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid payment method",
-      });
-    }
-
-    const payment = await paymentService.createPayment(req.user!.user_id, {
-      rental_id,
-      payment_method,
-    });
-
-    return res.status(201).json({
+  const payment = await paymentService.createPayment(
+    req.user!.user_id,
+    createPaymentSchema.parse(req.body),
+  );
+  res
+    .status(201)
+    .json({
       success: true,
       message: "Payment created successfully",
       data: payment,
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Payment creation failed";
-
-    const statusCode = message === "Rental not found" ? 404 : 400;
-
-    return res.status(statusCode).json({
-      success: false,
-      message,
-    });
-  }
 };
 
-// Get my payments
+// Customer: my payments
 export const getMyPayments = async (req: AuthRequest, res: Response) => {
-  try {
-    const payments = await paymentService.getMyPayments(req.user!.user_id);
-
-    return res.status(200).json({
-      success: true,
-      data: payments,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch payments",
-    });
-  }
+  const { payments, pagination } = await paymentService.getPayments(
+    listPaymentsSchema.parse(req.query),
+    req.user!.user_id,
+  );
+  res.status(200).json({ success: true, data: payments, pagination });
 };
 
-// Get payment by ID (Admin / Staff)
-export const getPaymentById = async (req: AuthRequest, res: Response) => {
-  try {
-    const payment_id = Number(req.params.id);
-
-    if (!Number.isInteger(payment_id) || payment_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid payment ID",
-      });
-    }
-
-    const payment = await paymentService.getPaymentById(payment_id);
-
-    if (!payment) {
-      return res.status(404).json({
-        success: false,
-        message: "Payment not found",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      data: payment,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch payment",
-    });
-  }
-};
-
-// Get payment by rental ID (Customer)
-export const getPaymentByRentalId = async (req: AuthRequest, res: Response) => {
-  try {
-    const rental_id = Number(req.params.rental_id);
-
-    if (!Number.isInteger(rental_id) || rental_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid rental ID",
-      });
-    }
-
-    const payment = await paymentService.getPaymentByRentalId(
-      rental_id,
-      req.user!.user_id,
-    );
-
-    if (!payment) {
-      return res.status(404).json({
-        success: false,
-        message: "Payment not found",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      data: payment,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch payment",
-    });
-  }
-};
-
-// Get all payments (Admin / Staff)
+// Staff/Admin: all payments
 export const getAllPayments = async (req: AuthRequest, res: Response) => {
-  try {
-    const payments = await paymentService.getAllPayments();
-
-    return res.status(200).json({
-      success: true,
-      data: payments,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch payments",
-    });
-  }
+  const { payments, pagination } = await paymentService.getPayments(
+    listPaymentsSchema.parse(req.query),
+  );
+  res.status(200).json({ success: true, data: payments, pagination });
 };
 
-// Update payment status (Admin / Staff)
+// Staff/Admin: one payment
+export const getPaymentById = async (req: AuthRequest, res: Response) => {
+  const payment = await paymentService.getPayment({
+    payment_id: idSchema.parse(req.params.id),
+  });
+  res.status(200).json({ success: true, data: payment });
+};
+
+// Customer: payment of one of their own rentals
+export const getPaymentByRentalId = async (req: AuthRequest, res: Response) => {
+  const payment = await paymentService.getPayment(
+    { rental_id: idSchema.parse(req.params.rental_id) },
+    req.user!.user_id,
+  );
+  res.status(200).json({ success: true, data: payment });
+};
+
+// Staff/Admin: verify, fail or (Admin only) refund
 export const updatePaymentStatus = async (req: AuthRequest, res: Response) => {
-  try {
-    const payment_id = Number(req.params.id);
-    const { payment_status } = req.body;
+  const { payment_status } = updatePaymentStatusSchema.parse(req.body);
 
-    if (!Number.isInteger(payment_id) || payment_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid payment ID",
-      });
-    }
+  if (payment_status === PaymentStatus.REFUNDED && req.user!.role !== "Admin") {
+    res
+      .status(403)
+      .json({ success: false, message: "Only an Admin can refund a payment" });
+    return;
+  }
 
-    if (!Object.values(PaymentStatus).includes(payment_status)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid payment status",
-      });
-    }
-
-    const payment = await paymentService.updatePaymentStatus(
-      payment_id,
-      payment_status,
-    );
-
-    return res.status(200).json({
+  const payment = await paymentService.updatePaymentStatus(
+    idSchema.parse(req.params.id),
+    payment_status,
+  );
+  res
+    .status(200)
+    .json({
       success: true,
       message: "Payment status updated successfully",
       data: payment,
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Payment update failed";
-
-    return res.status(message === "Payment not found" ? 404 : 400).json({
-      success: false,
-      message,
-    });
-  }
 };
 
-// Customer payment statistics
+// Customer dashboard
 export const getCustomerPaymentStats = async (
   req: AuthRequest,
   res: Response,
 ) => {
-  try {
-    const stats = await paymentService.getCustomerPaymentStats(
-      req.user!.user_id,
-    );
-
-    return res.status(200).json({
+  res
+    .status(200)
+    .json({
       success: true,
-      data: stats,
+      data: await paymentService.getPaymentStats(req.user!.user_id),
     });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch payment statistics",
-    });
-  }
 };
 
-// Admin payment statistics
-export const getAdminPaymentStats = async (req: AuthRequest, res: Response) => {
-  try {
-    const stats = await paymentService.getAdminPaymentStats();
-
-    return res.status(200).json({
-      success: true,
-      data: stats,
-    });
-  } catch {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch payment statistics",
-    });
-  }
+// Admin dashboard
+export const getAdminPaymentStats = async (
+  _req: AuthRequest,
+  res: Response,
+) => {
+  res
+    .status(200)
+    .json({ success: true, data: await paymentService.getPaymentStats() });
 };

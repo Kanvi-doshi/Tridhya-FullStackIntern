@@ -42,7 +42,7 @@ router.get(
 
 router.get(
   "/:id",
-  authorizeRoles("Admin", "Staff"),
+  authorizeRoles("User", "Admin", "Staff"),
   rentalController.getRentalById,
 );
 

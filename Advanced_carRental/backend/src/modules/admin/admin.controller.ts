@@ -97,7 +97,7 @@ export const updateUserRole = async (
       return;
     }
 
-    const allowedRoles = ["Customer", "Staff", "Admin"];
+    const allowedRoles = ["User", "Staff", "Admin"];
 
     if (typeof role_name !== "string" || !allowedRoles.includes(role_name)) {
       res.status(400).json({
