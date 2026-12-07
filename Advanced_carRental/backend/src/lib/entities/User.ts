@@ -20,6 +20,10 @@ import { Role } from "./Role.js";
   unique: true,
   where: '"deleted_at" IS NULL',
 })
+@Index("UQ_users_reset_token_hash", ["reset_token_hash"], {
+  unique: true,
+  where: '"reset_token_hash" IS NOT NULL',
+})
 export class User {
   @PrimaryGeneratedColumn({ name: "user_id" })
   user_id!: number;
@@ -52,7 +56,7 @@ export class User {
     select: false,
   })
   reset_token_expires_at!: Date | null;
-  
+
   @Column({ type: "varchar", length: 20 })
   phone!: string;
 

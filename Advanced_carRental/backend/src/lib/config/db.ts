@@ -4,6 +4,7 @@ import "dotenv/config";
 import { DataSource } from "typeorm";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AuditUserSubscriber } from "../audit/audit-user.subscriber.js";
 
 const currentFile = fileURLToPath(import.meta.url);
 const currentDirectory = path.dirname(currentFile);
@@ -19,7 +20,7 @@ export const AppDataSource = new DataSource({
 
   synchronize: false,
 
-  poolSize: Number(process.env.DB_POOL_SIZE || 10), 
+  poolSize: Number(process.env.DB_POOL_SIZE || 10),
   connectTimeoutMS: 5000, // give up if no connection in 5s
   extra: {
     idleTimeoutMillis: 30_000, // close connections idle for 30s
@@ -28,7 +29,7 @@ export const AppDataSource = new DataSource({
     application_name: "car-rental-api", // shows up in pg_stat_activity
   },
   logging: process.env.DB_LOGGING === "true", // for the query to be printed in the terminal
-
+  subscribers: [AuditUserSubscriber],
   entities: [path.join(currentDirectory, "../entities/**/*.{ts,js}")],
   migrations: [path.join(currentDirectory, "../../migrations/**/*.{ts,js}")],
   migrationsRun: false, // migrationsRun: false controls whether database migrations execute automatically when your application starts.

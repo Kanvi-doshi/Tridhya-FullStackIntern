@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 
 import { AppDataSource } from "../../lib/config/db.js";
 import { User } from "../../lib/entities/User.js";
+import { auditContext } from "../audit/audit-context.js";
 
 export interface AuthUser {
   user_id: number;
@@ -105,7 +106,7 @@ export const authenticate = async (
       role: user.role.role_name,
     };
 
-    next();
+    auditContext.run({ user_id: user.user_id }, next);
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
       res.status(401).json({

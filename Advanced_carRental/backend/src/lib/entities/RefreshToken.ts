@@ -30,6 +30,11 @@ export class RefreshToken {
   @Column({ type: "varchar", length: 64, name: "token_hash" })
   token_hash!: string;
 
+  @JoinColumn({
+    name: "user_id",
+    foreignKeyConstraintName: "FK_refresh_tokens_user",
+  })
+    
   @Column({ type: "timestamptz", name: "expires_at" })
   expires_at!: Date;
 

@@ -6,5 +6,5 @@ export const sendPasswordResetEmail = async (to: string, link: string) => {
     );
     return;
   }
-  console.log(`\n[DEV] Password reset link for ${to}:\n${link}\n`);
+  console.log(`\n Password reset link for ${to}:\n${link}\n`);
 };

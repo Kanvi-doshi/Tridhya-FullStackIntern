@@ -5,6 +5,8 @@ import {
   CreateDateColumn,
   OneToOne,
   JoinColumn,
+  Check,
+  Index,
 } from "typeorm";
 
 import type { Relation } from "typeorm";
@@ -24,6 +26,13 @@ export enum PaymentStatus {
 }
 
 @Entity("payments")
+@Index("IDX_payments_status_paid_at", ["payment_status", "paid_at"])
+@Check("CHK_payments_amount", `"amount" > 0`)
+@Check(
+  "CHK_payments_paid_at",
+  `("payment_status" IN ('Pending', 'Failed')) = ("paid_at" IS NULL)`,
+)
+  
 export class Payment {
   @PrimaryGeneratedColumn({ name: "payment_id" })
   payment_id!: number;

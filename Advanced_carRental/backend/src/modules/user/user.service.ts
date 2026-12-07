@@ -175,7 +175,7 @@ export const deleteUser = async (user_id: number) => {
     throw new Error("User not found");
   }
 
-  await userRepository.softDelete(user_id);
+  await AppDataSource.transaction((em) => em.softDelete(User, user_id));
   await revokeAllUserTokens(user_id);
   return { message: "User deleted successfully" };
 };

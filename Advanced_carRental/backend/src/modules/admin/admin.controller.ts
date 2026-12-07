@@ -2,24 +2,18 @@ import type { Request, Response, NextFunction } from "express";
 
 import * as adminService from "../admin/admin.service.js";
 import { RentalStatus } from "../../lib/entities/Rental.js";
+import { dashboardQuerySchema } from "./admin.schema.js";
 
 // DASHBOARD
-export const getDashboard = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  try {
-    const stats = await adminService.getDashboardStats();
+export const getDashboard = async (req: Request, res: Response) => {
+  const { months, top } = dashboardQuerySchema.parse(req.query);
+  const stats = await adminService.getDashboardStats(months, top);
 
-    res.status(200).json({
-      success: true,
-      message: "Admin dashboard data fetched successfully",
-      stats,
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.status(200).json({
+    success: true,
+    message: "Admin dashboard data fetched successfully",
+    stats,
+  });
 };
 
 // GET ALL USERS

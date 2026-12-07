@@ -147,6 +147,6 @@ export const restoreCar = async (carId: number) => {
   if (!car) throw createError("Car not found", 404);
   if (!car.deleted_at) throw createError("Car is not deleted", 400);
 
-  await carRepository.restore(carId);
+  await AppDataSource.transaction((em) => em.restore(Car, carId));
   return getCarById(carId);
 };

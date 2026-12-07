@@ -7,6 +7,7 @@ import {
   DeleteDateColumn,
   OneToMany,
   Index,
+  Check,
 } from "typeorm";
 
 import type { Relation } from "typeorm";
@@ -27,6 +28,9 @@ export enum CarStatus {
 @Index("IDX_cars_specifications", ["specifications"], { type: "gin" })
 @Index("IDX_cars_brand", ["brand"])
 @Index("IDX_cars_daily_rate", ["daily_rate"])
+  
+@Check("CHK_cars_daily_rate", `"daily_rate" > 0`)
+@Check("CHK_cars_year", `"year" BETWEEN 1886 AND 2100`)
 export class Car {
   @PrimaryGeneratedColumn({ name: "car_id" })
   car_id!: number;
@@ -42,7 +46,7 @@ export class Car {
 
   @Column({ type: "varchar", length: 500, name: "image_url", nullable: true })
   image_url!: string | null;
-  
+
   @Column({
     type: "varchar",
     length: 30,

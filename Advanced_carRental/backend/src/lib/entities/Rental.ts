@@ -34,6 +34,8 @@ export enum RentalStatus {
   "end_date",
 ])
 @Check("CHK_rentals_dates", `"end_date" >= "start_date"`)
+@Check("CHK_rentals_total_amount", `"total_amount" >= 0`)
+  
 @Exclusion(
   "EXCL_rentals_no_overlap",
   `USING gist ("car_id" WITH =, daterange("start_date", "end_date", '[]') WITH &&) WHERE ("status" IN ('Pending', 'Confirmed', 'Active'))`,

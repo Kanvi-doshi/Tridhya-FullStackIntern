@@ -1,9 +1,5 @@
 import { Entity, PrimaryColumn, Column } from "typeorm";
 
-// Managed entirely by the AddAuditLogging migration (partitioned table).
-// synchronize: false makes TypeORM ignore it in db:generate.
-// Use this entity for reading only; rows are written by database triggers.
-
 @Entity("audit_logs", { synchronize: false })
 export class AuditLog {
   @PrimaryColumn({ type: "bigint", name: "audit_id" })
