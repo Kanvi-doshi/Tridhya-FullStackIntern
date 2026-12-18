@@ -61,7 +61,7 @@ const Payments = () => {
 const App = () => {
   return (
     <Routes>
-      {/* Public */}
+      
       <Route path="/" element={<Navigate to="/login" replace />} />
 
       <Route path="/login" element={<Login />} />
@@ -76,14 +76,12 @@ const App = () => {
         <Route path="/profile" element={<Profile />} />
       </Route>
 
-      {/* Customer-only */}
-      <Route element={<ProtectedRoute allowedRoles={["Customer"]} />}>
+      <Route element={<ProtectedRoute allowedRoles={["User"]} />}>
         <Route path="/cars/:id" element={<CarDetails />} />
 
         <Route path="/cars/:id/rent" element={<RentCar />} />
       </Route>
 
-      {/* Admin-only */}
       <Route element={<ProtectedRoute allowedRoles={["Admin"]} />}>
         <Route path="/users" element={<AdminUsers />} />
         <Route path="/analytics" element={<AdminAnalytics />} />

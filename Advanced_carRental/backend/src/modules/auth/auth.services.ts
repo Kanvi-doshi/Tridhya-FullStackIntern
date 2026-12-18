@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { IsNull } from "typeorm";
-import { sendPasswordResetEmail } from "../../lib/mailer.js";
+import { sendPasswordResetEmail } from "../../lib/events/mailer.js";
 
 import { AppDataSource } from "../../lib/config/db.js";
 import { User } from "../../lib/entities/User.js";

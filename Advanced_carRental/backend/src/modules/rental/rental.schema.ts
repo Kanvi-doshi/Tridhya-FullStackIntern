@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { RentalStatus } from "../../lib/entities/Rental.js";
+import { PaymentMethod } from "../../lib/entities/Payments.js";
 
 export const createRentalSchema = z
   .object({
     car_id: z.coerce.number().int().positive(),
     start_date: z.iso.date(), // real calendar dates only, YYYY-MM-DD
     end_date: z.iso.date(),
+    payment_method: z.enum(PaymentMethod),
   })
   .refine((d) => d.end_date >= d.start_date, {
     message: "End date must be on or after start date",

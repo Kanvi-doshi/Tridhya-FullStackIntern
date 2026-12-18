@@ -1,8 +1,12 @@
 import { AppDataSource } from "../../lib/config/db.js";
 import { Rental, RentalStatus } from "../../lib/entities/Rental.js";
 import { Car, CarStatus } from "../../lib/entities/Car.js";
-import { Payment, PaymentStatus } from "../../lib/entities/Payments.js";
+import {
+  Payment,
+  PaymentStatus,
+} from "../../lib/entities/Payments.js";
 import type { CreateRentalInput, ListRentalsQuery } from "./rental.schema.js";
+import { emitEvent } from "../../lib/events/outbox.js";
 
 const rentalRepository = AppDataSource.getRepository(Rental);
 
@@ -26,7 +30,7 @@ export const createRental = (user_id: number, data: CreateRentalInput) =>
       1;
 
     // Overlapping bookings are rejected by the DB exclusion constraint (the error handler turns it into a 409)
-    return em.save(
+    const rental = await em.save(
       em.create(Rental, {
         user: { user_id },
         car,
@@ -36,10 +40,37 @@ export const createRental = (user_id: number, data: CreateRentalInput) =>
         status: RentalStatus.PENDING,
       }),
     );
+
+    // Same transaction: a booking never exists without its payment, and if either insert
+    // fails (or the event write fails) both roll back together.
+    const payment = await em.save(
+      em.create(Payment, {
+        rental: { rental_id: rental.rental_id },
+        amount: rental.total_amount,
+        payment_method: data.payment_method,
+        payment_status: PaymentStatus.PENDING,
+        paid_at: null,
+      }),
+    );
+
+    await emitEvent(em, "RentalCreated", rental.rental_id);
+    return {
+      rental: {
+        rental_id: rental.rental_id,
+        start_date: rental.start_date,
+        end_date: rental.end_date,
+        total_amount: rental.total_amount,
+        status: rental.status,
+      },
+      payment: {
+        payment_id: payment.payment_id,
+        amount: payment.amount,
+        payment_status: payment.payment_status,
+        paid_at: payment.paid_at,
+      },
+    };
   });
 
-// LIST RENTALS: staff list, "my rentals" and "history" all use this one function.
-// Pass user_id for a customer (forces "own rentals only"); leave it out for Staff/Admin.
 export const getRentals = async (
   q: ListRentalsQuery & { rental_id?: number },
   user_id?: number,
@@ -154,7 +185,11 @@ export const updateRentalStatus = (
     }
 
     rental.status = status;
-    return em.save(rental);
+    await em.save(rental);
+    if (status === RentalStatus.CONFIRMED)
+      await emitEvent(em, "RentalConfirmed", rental_id);
+    return rental;
+
   });
 
 // STATS: one grouped query for both dashboards (user_id given = customer, otherwise business-wide)

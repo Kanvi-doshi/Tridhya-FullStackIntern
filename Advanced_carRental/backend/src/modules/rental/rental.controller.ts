@@ -14,7 +14,7 @@ const rentalId = (req: AuthRequest) => idSchema.parse(req.params.id);
 
 // Customer: create a booking
 export const createRental = async (req: AuthRequest, res: Response) => {
-  const rental = await rentalService.createRental(
+  const {rental,payment} = await rentalService.createRental(
     req.user!.user_id,
     createRentalSchema.parse(req.body),
   );
@@ -24,6 +24,7 @@ export const createRental = async (req: AuthRequest, res: Response) => {
       success: true,
       message: "Rental created successfully",
       data: rental,
+      payment
     });
 };
 
