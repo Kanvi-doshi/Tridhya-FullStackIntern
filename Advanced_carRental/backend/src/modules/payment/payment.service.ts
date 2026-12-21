@@ -1,10 +1,12 @@
 import { AppDataSource } from "../../lib/config/db.js";
+import type { EntityManager } from "typeorm";
 import { Payment, PaymentStatus } from "../../lib/entities/Payments.js";
 import { Rental, RentalStatus } from "../../lib/entities/Rental.js";
 import type {
   CreatePaymentInput,
   ListPaymentsQuery,
 } from "./payment.schema.js";
+import { emitEvent } from "../../lib/events/outbox.js";
 
 const paymentRepository = AppDataSource.getRepository(Payment);
 
@@ -13,7 +15,7 @@ const createError = (message: string, statusCode: number) =>
 
 // CREATE PAYMENT (also retries a failed payment on the same row)
 export const createPayment = (user_id: number, data: CreatePaymentInput) =>
-  AppDataSource.transaction(async (em) => {
+  AppDataSource.transaction(async (em: EntityManager) => {
     // The rental row is the lock for a booking and its payment (updateRentalStatus and  updatePaymentStatus lock it first too, so they can never deadlock). The user_id condition also proves the rental belongs to the caller.
     const rental = await em
       .createQueryBuilder(Rental, "rental")
@@ -48,7 +50,12 @@ export const createPayment = (user_id: number, data: CreatePaymentInput) =>
     payment.payment_method = data.payment_method;
     payment.payment_status = PaymentStatus.PENDING;
     payment.paid_at = null;
-    return em.save(payment);
+    await em.save(payment);
+
+    if (!existing) {
+      await emitEvent(em, "PaymentCreated", payment.payment_id);
+    }
+    return payment;
   });
 
 // LIST PAYMENTS: staff list and "my payments" use this one function.
@@ -116,15 +123,37 @@ export const getPayment = async (
 };
 
 // UPDATE PAYMENT STATUS (verify / fail / refund) and keep the rental in step
+
 export const updatePaymentStatus = (
   payment_id: number,
   status: PaymentStatus,
 ) =>
-  AppDataSource.transaction(async (em) => {
-    const payment = await em.findOne(Payment, {
+  AppDataSource.transaction(async (em: EntityManager) => {
+    // Initial read: identify the rental whose row must be locked first.
+    const existing = await em.findOne(Payment, {
       where: { payment_id },
       relations: { rental: true },
     });
+
+    if (!existing) throw createError("Payment not found", 404);
+
+    // Always lock rental first.
+    const rental = await em
+      .createQueryBuilder(Rental, "rental")
+      .setLock("pessimistic_write")
+      .where("rental.rental_id = :rental_id", {
+        rental_id: existing.rental.rental_id,
+      })
+      .getOne();
+
+    if (!rental) throw createError("Rental not found", 404);
+
+    // Re-read and lock payment after acquiring the rental lock.
+    const payment = await em.findOne(Payment, {
+      where: { payment_id },
+      lock: { mode: "pessimistic_write" },
+    });
+
     if (!payment) throw createError("Payment not found", 404);
 
     const allowed: Record<PaymentStatus, PaymentStatus[]> = {
@@ -133,6 +162,7 @@ export const updatePaymentStatus = (
       [PaymentStatus.FAILED]: [],
       [PaymentStatus.REFUNDED]: [],
     };
+
     if (!allowed[payment.payment_status].includes(status)) {
       throw createError(
         `Cannot change payment status from ${payment.payment_status} to ${status}`,
@@ -140,19 +170,10 @@ export const updatePaymentStatus = (
       );
     }
 
-    // Lock the rental first (same order as everywhere else), then read its current status
-    const rental = await em
-      .createQueryBuilder(Rental, "rental")
-      .setLock("pessimistic_write")
-      .where("rental.rental_id = :rental_id", {
-        rental_id: payment.rental.rental_id,
-      })
-      .getOne();
-    if (!rental) throw createError("Rental not found", 404);
-
     const notStarted =
       rental.status === RentalStatus.PENDING ||
       rental.status === RentalStatus.CONFIRMED;
+
     if (status !== PaymentStatus.FAILED && !notStarted) {
       throw createError(
         `Rental is ${rental.status}, so this payment can no longer be changed to ${status}`,
@@ -160,33 +181,52 @@ export const updatePaymentStatus = (
       );
     }
 
-    // The WHERE on the old status makes this safe even if someone else changed it meanwhile
-    const paid_at =
-      status === PaymentStatus.COMPLETED ? new Date() : payment.paid_at;
-    const updated = await em.update(
-      Payment,
-      { payment_id, payment_status: payment.payment_status },
-      { payment_status: status, paid_at },
-    );
-    if (updated.affected !== 1)
-      throw createError(
-        "Payment was changed by someone else, please retry",
-        409,
-      );
+    // Update payment.
+    payment.payment_status = status;
+    if (status === PaymentStatus.COMPLETED) {
+      payment.paid_at = new Date();
+    }
+    await em.save(payment);
 
+    // Keep rental status consistent with payment status.
     if (
       status === PaymentStatus.COMPLETED &&
       rental.status === RentalStatus.PENDING
     ) {
       rental.status = RentalStatus.CONFIRMED;
       await em.save(rental);
+
+      await emitEvent(em, "RentalConfirmed", rental.rental_id);
     }
+
     if (status === PaymentStatus.REFUNDED) {
-      rental.status = RentalStatus.CANCELLED; // a refund cancels the booking and frees the dates
+      rental.status = RentalStatus.CANCELLED;
       await em.save(rental);
     }
 
-    return Object.assign(payment, { payment_status: status, paid_at, rental });
+    // Publish payment events inside the same transaction.
+    if (status === PaymentStatus.COMPLETED) {
+      await emitEvent(em, "PaymentCompleted", payment.payment_id);
+    }
+
+    if (status === PaymentStatus.FAILED) {
+      await emitEvent(em, "PaymentFailed", payment.payment_id);
+    }
+
+    if (status === PaymentStatus.REFUNDED) {
+      await emitEvent(em, "PaymentRefunded", payment.payment_id);
+      await emitEvent(em, "RentalCancelled", rental.rental_id);
+    }
+
+    // Publish rental confirmation when payment confirms a pending rental.
+    if (
+      status === PaymentStatus.COMPLETED &&
+      rental.status === RentalStatus.CONFIRMED
+    ) {
+      await emitEvent(em, "RentalConfirmed", rental.rental_id);
+    }
+
+    return Object.assign(payment, { rental });
   });
 
 // STATS: one grouped query for both dashboards (user_id given = customer, otherwise business-wide)

@@ -13,10 +13,14 @@ const carRepository = AppDataSource.getRepository(Car);
 const createError = (message: string, statusCode: number) =>
   Object.assign(new Error(message), { statusCode });
 
-// Each filter = SQL condition + the query-param name it uses (same name as the key)
+//PostgreSQL Full-Text Search using tsvector, to_tsquery/websearch_to_tsquery, and a GIN index.
 const FILTERS: Record<string, string> = {
-  search:
-    "(car.brand ILIKE '%' || :search || '%' OR car.model ILIKE '%' || :search || '%' OR car.registration_number ILIKE '%' || :search || '%')",
+  search: `to_tsvector(
+    'english',
+    coalesce(car.brand, '') || ' ' ||
+    coalesce(car.model, '') || ' ' ||
+    coalesce(car.specifications:: text, '')
+  ) @@ websearch_to_tsquery('english', :search)`,
   status: "car.status = :status",
   brand: "LOWER(car.brand) = LOWER(:brand)",
   year_from: "car.year >= :year_from",

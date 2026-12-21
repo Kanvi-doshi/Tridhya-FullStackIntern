@@ -54,6 +54,7 @@ export const createRental = (user_id: number, data: CreateRentalInput) =>
     );
 
     await emitEvent(em, "RentalCreated", rental.rental_id);
+    await emitEvent(em, "PaymentCreated", payment.payment_id);
     return {
       rental: {
         rental_id: rental.rental_id,

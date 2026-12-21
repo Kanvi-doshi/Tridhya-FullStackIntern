@@ -4,8 +4,11 @@ import type { EntityManager } from "typeorm";
 export const EVENTS = {
   RentalCreated: "Rental",
   RentalConfirmed: "Rental",
+  PaymentCreated: "Payment",
   PaymentCompleted: "Payment",
   PaymentFailed: "Payment",
+  PaymentRefunded: "Payment",
+  RentalCancelled: "Rental",
 } as const;
 export type EventType = keyof typeof EVENTS;
 
@@ -74,6 +77,9 @@ const logEvent: EventHandler = {
 export const HANDLERS: Partial<Record<EventType, EventHandler[]>> = {
   RentalCreated: [logEvent],
   RentalConfirmed: [logEvent],
+  PaymentCreated: [logEvent],
   PaymentCompleted: [logEvent],
   PaymentFailed: [logEvent],
+  PaymentRefunded: [logEvent],
+  RentalCancelled: [logEvent],
 };

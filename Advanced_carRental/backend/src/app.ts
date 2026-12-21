@@ -2,6 +2,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import cors from "cors";
+import { globalLimiter } from "./lib/middleware/rateLimiter.middleware.js";
 
 import authRoutes from "./modules/auth/auth.route.js";
 import carRoutes from "./modules/car/car.route.js";
@@ -22,7 +23,7 @@ app.use(
 );
 app.use(cookieParser());
 app.use(express.json({ limit: "100kb" }));
-
+app.use(globalLimiter);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
