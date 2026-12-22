@@ -21,7 +21,7 @@ export const createCarSchema = z.object({
     .max(500)
     .nullable()
     .optional(),
-  
+
   specifications: z
     .record(z.string(), z.unknown())
     .refine((s) => JSON.stringify(s).length <= 5000, "Specifications too large")
@@ -33,6 +33,7 @@ export const updateCarSchema = createCarSchema
   .partial()
   .extend({
     status: z.enum([CarStatus.AVAILABLE, CarStatus.MAINTENANCE]).optional(),
+    version: z.coerce.number().int().positive(),
   })
   .refine((d) => Object.keys(d).length > 0, "No valid update fields provided");
 

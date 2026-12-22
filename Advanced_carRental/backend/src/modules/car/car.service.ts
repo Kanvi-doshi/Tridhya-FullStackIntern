@@ -7,6 +7,7 @@ import type {
   UpdateCarInput,
   ListCarsQuery,
 } from "./car.schema.js";
+import { runWithTransactionRetry } from "../../lib/events/transactionRetry.js";
 
 const carRepository = AppDataSource.getRepository(Car);
 
@@ -101,7 +102,6 @@ export const getAllCars = async (q: ListCarsQuery, isStaff: boolean) => {
   };
 };
 
-// GET CAR BY ID
 export const getCarById = async (carId: number, isStaff = true) => {
   const car = await carRepository.findOne({ where: { car_id: carId } });
   if (!car || (!isStaff && car.status === CarStatus.MAINTENANCE))
@@ -109,14 +109,19 @@ export const getCarById = async (carId: number, isStaff = true) => {
   return car;
 };
 
-// CREATE CAR (status defaults to Available in the DB; duplicate plates handled by the error handler)
 export const createCar = (data: CreateCarInput) =>
   carRepository.save(carRepository.create(data));
 
-// UPDATE CAR
 export const updateCar = (carId: number, data: UpdateCarInput) =>
-  AppDataSource.transaction(async (em) => {
+  runWithTransactionRetry(async (em) => {
     const car = await lockCar(em, carId);
+
+    if (car.version !== data.version) {
+      throw createError(
+        "Car has been updated by someone else. Please refresh and try again.",
+        409,
+      );
+    }
 
     if (data.status === CarStatus.MAINTENANCE) {
       await assertNoLiveRentals(
@@ -126,7 +131,9 @@ export const updateCar = (carId: number, data: UpdateCarInput) =>
       );
     }
 
-    return em.save(Object.assign(car, data));
+    const { version, ...updates } = data;
+
+    return em.save(Object.assign(car, updates));
   });
 
 // SOFT DELETE CAR

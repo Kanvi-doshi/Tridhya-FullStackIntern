@@ -66,9 +66,9 @@ export type EventHandler = {
 const logEvent: EventHandler = {
   name: "log",
   async run(e) {
-    console.log(
-      `[events] #${e.event_id} ${e.event_type} ${JSON.stringify(e.payload)}`,
-    );
+    // console.log(
+    //   `[events] #${e.event_id} ${e.event_type} ${JSON.stringify(e.payload)}`,
+    // );
   },
 };
 

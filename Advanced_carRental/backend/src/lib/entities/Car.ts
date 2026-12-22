@@ -8,6 +8,7 @@ import {
   OneToMany,
   Index,
   Check,
+  VersionColumn,
 } from "typeorm";
 
 import type { Relation } from "typeorm";
@@ -28,7 +29,6 @@ export enum CarStatus {
 @Index("IDX_cars_specifications", ["specifications"], { type: "gin" })
 @Index("IDX_cars_brand", ["brand"])
 @Index("IDX_cars_daily_rate", ["daily_rate"])
-  
 @Check("CHK_cars_daily_rate", `"daily_rate" > 0`)
 @Check("CHK_cars_year", `"year" BETWEEN 1886 AND 2100`)
 export class Car {
@@ -78,6 +78,9 @@ export class Car {
 
   @UpdateDateColumn({ type: "timestamptz", name: "updated_at" })
   updated_at!: Date;
+
+  @VersionColumn({ name: "version", default: 1 })
+  version!: number;
 
   @DeleteDateColumn({
     type: "timestamptz",

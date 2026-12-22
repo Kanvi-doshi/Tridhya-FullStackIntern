@@ -33,7 +33,7 @@ export const dispatchOnce = async (): Promise<number> => {
     [BATCH_SIZE, LEASE_SECONDS],
   );
   claimed.sort((a, b) => (BigInt(a.event_id) < BigInt(b.event_id) ? -1 : 1)); // oldest first
-  console.log("[dispatcher] Claimed events:", claimed.length);
+  // console.log("[dispatcher] Claimed events:", claimed.length);
 
   // 2. DELIVER each event to its handlers.
   for (const event of claimed) {
@@ -43,7 +43,7 @@ export const dispatchOnce = async (): Promise<number> => {
         if (event.delivered_handlers.includes(handler.name)) continue;
 
         let timer: NodeJS.Timeout | undefined;
-        console.log("[dispatcher] Executing handler:", handler.name);
+        // console.log("[dispatcher] Executing handler:", handler.name);
         await Promise.race([
           handler.run(event),
           new Promise<never>((_, reject) => {

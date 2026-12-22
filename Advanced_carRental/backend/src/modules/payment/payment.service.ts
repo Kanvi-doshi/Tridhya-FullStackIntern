@@ -2,11 +2,12 @@ import { AppDataSource } from "../../lib/config/db.js";
 import type { EntityManager } from "typeorm";
 import { Payment, PaymentStatus } from "../../lib/entities/Payments.js";
 import { Rental, RentalStatus } from "../../lib/entities/Rental.js";
+import { emitEvent } from "../../lib/events/outbox.js";
+import { runWithTransactionRetry } from "../../lib/events/transactionRetry.js";
 import type {
   CreatePaymentInput,
   ListPaymentsQuery,
 } from "./payment.schema.js";
-import { emitEvent } from "../../lib/events/outbox.js";
 
 const paymentRepository = AppDataSource.getRepository(Payment);
 
@@ -15,7 +16,7 @@ const createError = (message: string, statusCode: number) =>
 
 // CREATE PAYMENT (also retries a failed payment on the same row)
 export const createPayment = (user_id: number, data: CreatePaymentInput) =>
-  AppDataSource.transaction(async (em: EntityManager) => {
+  runWithTransactionRetry(async (em: EntityManager) => {
     // The rental row is the lock for a booking and its payment (updateRentalStatus and  updatePaymentStatus lock it first too, so they can never deadlock). The user_id condition also proves the rental belongs to the caller.
     const rental = await em
       .createQueryBuilder(Rental, "rental")
@@ -128,7 +129,7 @@ export const updatePaymentStatus = (
   payment_id: number,
   status: PaymentStatus,
 ) =>
-  AppDataSource.transaction(async (em: EntityManager) => {
+  runWithTransactionRetry(async (em: EntityManager) => {
     // Initial read: identify the rental whose row must be locked first.
     const existing = await em.findOne(Payment, {
       where: { payment_id },
@@ -216,14 +217,6 @@ export const updatePaymentStatus = (
     if (status === PaymentStatus.REFUNDED) {
       await emitEvent(em, "PaymentRefunded", payment.payment_id);
       await emitEvent(em, "RentalCancelled", rental.rental_id);
-    }
-
-    // Publish rental confirmation when payment confirms a pending rental.
-    if (
-      status === PaymentStatus.COMPLETED &&
-      rental.status === RentalStatus.CONFIRMED
-    ) {
-      await emitEvent(em, "RentalConfirmed", rental.rental_id);
     }
 
     return Object.assign(payment, { rental });

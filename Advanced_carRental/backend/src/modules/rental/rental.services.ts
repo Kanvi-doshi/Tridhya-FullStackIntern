@@ -1,13 +1,12 @@
 import { AppDataSource } from "../../lib/config/db.js";
+import type { EntityManager } from "typeorm";
+
 import { Rental, RentalStatus } from "../../lib/entities/Rental.js";
 import { Car, CarStatus } from "../../lib/entities/Car.js";
-import {
-  Payment,
-  PaymentStatus,
-} from "../../lib/entities/Payments.js";
+import { Payment, PaymentStatus } from "../../lib/entities/Payments.js";
 import type { CreateRentalInput, ListRentalsQuery } from "./rental.schema.js";
 import { emitEvent } from "../../lib/events/outbox.js";
-
+import { runWithTransactionRetry } from "../../lib/events/transactionRetry.js";
 const rentalRepository = AppDataSource.getRepository(Rental);
 
 const createError = (message: string, statusCode: number) =>
@@ -15,7 +14,7 @@ const createError = (message: string, statusCode: number) =>
 
 // CREATE RENTAL
 export const createRental = (user_id: number, data: CreateRentalInput) =>
-  AppDataSource.transaction(async (em) => {
+  runWithTransactionRetry(async (em: EntityManager) => {
     // Same row lock the car module takes, so a booking can't interleave with a car edit or delete
     const car = await em.findOne(Car, {
       where: { car_id: data.car_id },
@@ -136,7 +135,7 @@ export const updateRentalStatus = (
   status: RentalStatus,
   customer_id?: number,
 ) =>
-  AppDataSource.transaction(async (em) => {
+  runWithTransactionRetry(async (em: EntityManager) => {
     const qb = em
       .createQueryBuilder(Rental, "rental")
       .setLock("pessimistic_write")
@@ -164,7 +163,10 @@ export const updateRentalStatus = (
     // Keep rental and payment consistent
     const payment =
       status === RentalStatus.ACTIVE || status === RentalStatus.CANCELLED
-        ? await em.findOne(Payment, { where: { rental: { rental_id } } })
+        ? await em.findOne(Payment, {
+            where: { rental: { rental_id } },
+            lock: { mode: "pessimistic_write" },
+          })
         : null;
 
     if (
@@ -178,19 +180,26 @@ export const updateRentalStatus = (
     }
     // Cancelling closes the payment: paid money is refunded, an unpaid attempt is marked failed
     if (status === RentalStatus.CANCELLED && payment) {
-      if (payment.payment_status === PaymentStatus.COMPLETED)
+      if (payment.payment_status === PaymentStatus.COMPLETED) {
         payment.payment_status = PaymentStatus.REFUNDED;
-      else if (payment.payment_status === PaymentStatus.PENDING)
+        await em.save(payment);
+        await emitEvent(em, "PaymentRefunded", payment.payment_id);
+      } else if (payment.payment_status === PaymentStatus.PENDING) {
         payment.payment_status = PaymentStatus.FAILED;
-      await em.save(payment);
+        await em.save(payment);
+        await emitEvent(em, "PaymentFailed", payment.payment_id);
+      }
     }
 
     rental.status = status;
     await em.save(rental);
     if (status === RentalStatus.CONFIRMED)
       await emitEvent(em, "RentalConfirmed", rental_id);
-    return rental;
 
+    if (status === RentalStatus.CANCELLED) {
+      await emitEvent(em, "RentalCancelled", rental_id);
+    }
+    return rental;
   });
 
 // STATS: one grouped query for both dashboards (user_id given = customer, otherwise business-wide)
