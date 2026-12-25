@@ -7,7 +7,7 @@ import AdminDashboard from "../admin/adminDashboard";
 const Dashboard = () => {
   const { user } = useAuth();
 
-  if (user?.role_name === "Customer") {
+  if (user?.role_name === "User") {
     return <CustomerDashboard />;
   }
 

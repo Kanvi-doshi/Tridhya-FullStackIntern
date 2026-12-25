@@ -9,12 +9,11 @@ import {
   resetPassword as resetPasswordRequest,
 } from "../service/auth.service.js";
 
-import { setAccessToken } from "../service/api.js";
+import api, { setAccessToken } from "../service/api.js";
 
 const AuthContext = createContext(null);
 
-// Prevent duplicate refresh requests during React StrictMode initialization.
-let sessionRestorePromise = null;
+const toUser = (u) => u && { ...u, role_name: u.role?.role_name ?? u.role };
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -38,12 +37,8 @@ export const AuthProvider = ({ children }) => {
 
         setAccessToken(response.accessToken);
 
-        // User information is cached for UI restoration.
-        const storedUser = sessionStorage.getItem("user");
-
-        if (storedUser) {
-          setUser(JSON.parse(storedUser));
-        }
+        const me = await api.get("/users/me");
+        if (isMounted) setUser(toUser(me.data.data));
       } catch {
         setAccessToken(null);
         sessionStorage.removeItem("user");
@@ -70,10 +65,7 @@ export const AuthProvider = ({ children }) => {
     const response = await loginUser(credentials);
 
     setAccessToken(response.accessToken);
-
-    sessionStorage.setItem("user", JSON.stringify(response.user));
-
-    setUser(response.user);
+    setUser(toUser(response.user));
 
     return response;
   };

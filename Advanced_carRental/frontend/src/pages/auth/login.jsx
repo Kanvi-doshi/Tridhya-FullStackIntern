@@ -4,13 +4,11 @@ import { LogIn } from "lucide-react";
 
 import AuthLayout from "../../components/auth/authLayout";
 import AuthInput from "../../components/auth/authInput";
-import { loginUser } from "../../service/auth.service";
 import { useAuth } from "../../context/authContext";
 
 const Login = () => {
+  const login = useAuth();
   const navigate = useNavigate();
-  const { login } = useAuth();
-
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -33,8 +31,7 @@ const Login = () => {
       setLoading(true);
       setError("");
 
-      const data = await loginUser(formData);
-
+      const data = await login(formData);
       login(data);
 
       const role = data.user.role_name;

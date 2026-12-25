@@ -32,9 +32,9 @@ const Payments = () => {
   useEffect(() => {
     const fetchPayments = async () => {
       try {
-        const response = await api.get("/payments/my");
+        const response = await api.get("/payments/my-payments");
 
-        setPayments(response.data.payments || []);
+        setPayments(response.data.data || []);
       } catch (error) {
         console.error("Failed to fetch payments:", error);
 
@@ -98,26 +98,29 @@ const Payments = () => {
       return;
     }
 
+    const targetRentalId = rentalId || selectedPayment?.rental?.rental_id;
+
+    if (!targetRentalId) {
+      setError("Rental ID is missing. Open payments from your rentals page.");
+      return;
+    }
+
     try {
       setSubmitting(true);
 
-      await api.put(`/payments/${selectedPayment.payment_id}`, {
+      const response = await api.post("/payments", {
+        rental_id: targetRentalId,
         payment_method: paymentMethod,
-        payment_status: "Completed",
       });
 
-      setPayments((currentPayments) =>
-        currentPayments.map((payment) =>
-          payment.payment_id === selectedPayment.payment_id
-            ? {
-                ...payment,
-                payment_method: paymentMethod,
-                payment_status: "Completed",
-                paid_at: new Date().toISOString(),
-              }
-            : payment,
+      const newPayment = response.data.data;
+
+      setPayments((currentPayments) => [
+        newPayment,
+        ...currentPayments.filter(
+          (payment) => payment.payment_id !== newPayment.payment_id,
         ),
-      );
+      ]);
 
       setSelectedPayment(null);
       setPaymentMethod("");

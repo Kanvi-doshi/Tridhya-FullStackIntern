@@ -21,9 +21,9 @@ const MyRentals = () => {
   useEffect(() => {
     const fetchRentals = async () => {
       try {
-        const response = await api.get("/rentals/my");
+        const response = await api.get("/rentals/my-rentals");
 
-        setRentals(response.data.rentals || []);
+        setRentals(response.data.data || []);
       } catch (error) {
         console.error("Failed to fetch rentals:", error);
 
@@ -76,15 +76,11 @@ const MyRentals = () => {
     if (!confirmed) return;
 
     try {
-      await api.put(`/rentals/${rentalId}/cancel`);
+      await api.patch(`/rentals/${rentalId}/cancel`);
 
-      setRentals((currentRentals) =>
-        currentRentals.map((rental) =>
-          rental.rental_id === rentalId
-            ? { ...rental, status: "Cancelled" }
-            : rental,
-        ),
-      );
+      const response = await api.get("/rentals/my-rentals");
+      setRentals(response.data.data || []);
+
     } catch (error) {
       console.error("Cancel rental error:", error);
 
@@ -165,11 +161,11 @@ const MyRentals = () => {
 
                     <div>
                       <h2 className="text-lg font-semibold text-slate-900">
-                        {rental.brand} {rental.model}
+                        {rental.car?.brand} {rental.car?.model}
                       </h2>
 
                       <p className="mt-1 text-sm text-slate-500">
-                        Registration: {rental.registration_number}
+                        Registration: {rental.car?.registration_number}
                       </p>
 
                       <p className="mt-1 text-xs text-slate-400">
@@ -226,28 +222,26 @@ const MyRentals = () => {
                   </div>
                 </div>
 
-                {/* Actions */}
-                {/* Actions */}
-                {rental.status !== "Completed" &&
-                  rental.status !== "Cancelled" && (
-                    <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-5">
-                      {/* Pay Now */}
-                      {rental.payment_status === "Pending" && (
-                        <button
-                          onClick={() =>
-                            navigate("/payments", {
-                              state: { rentalId: rental.rental_id },
-                            })
-                          }
-                          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
-                        >
-                          <CreditCard className="h-4 w-4" />
-                          Pay Now
-                        </button>
-                      )}
+                {(rental.status === "Pending" ||
+                  rental.status === "Confirmed") && (
+                  <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-5">
+                    {rental.payment?.payment_status === "Pending" && (
+                      <button
+                        onClick={() =>
+                          navigate("/payments", {
+                            state: { rentalId: rental.rental_id },
+                          })
+                        }
+                        className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+                      >
+                        <CreditCard className="h-4 w-4" />
+                        Pay Now
+                      </button>
+                    )}
 
-                      {/* Cancel Rental */}
-                      {rental.payment_status !== "Completed" && (
+                    {/* Cancel Rental */}
+                    {rental.status === "Pending" ||
+                      (rental.status === "Confirmed" && (
                         <button
                           onClick={() => handleCancel(rental.rental_id)}
                           className="flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
@@ -255,9 +249,9 @@ const MyRentals = () => {
                           <XCircle className="h-4 w-4" />
                           Cancel Rental
                         </button>
-                      )}
-                    </div>
-                  )}
+                      ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>

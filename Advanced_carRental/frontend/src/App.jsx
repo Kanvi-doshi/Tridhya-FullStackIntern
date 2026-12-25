@@ -1,9 +1,10 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "./context/authContext";
+import PublicRoute from "./routes/publicRoute";
 
 import Login from "./pages/auth/login";
-import Register from "./pages/auth/register";
+import Register from "./pages/auth/register"
 
 import Dashboard from "./pages/dashboard/dashboard";
 
@@ -30,7 +31,6 @@ const Cars = () => {
   if (user?.role_name === "Admin") {
     return <AdminCars />;
   }
-
   if (user?.role_name === "Staff" ){
     return <StaffCars />;
   }
@@ -44,7 +44,6 @@ const Rentals = () => {
   if (user?.role_name === "Staff" || user?.role_name === "Admin") {
     return <StaffRentals />;
   }
-
   return <CustomerRentals />;
 };
 
@@ -54,18 +53,22 @@ const Payments = () => {
   if (user?.role_name === "Staff" || user?.role_name === "Admin") {
     return <StaffPayments />;
   }
-
   return <CustomerPayments />;
 };
 
 const App = () => {
   return (
     <Routes>
-      
+      <Route element={<PublicRoute />}>
+        <Route path="/" element={null} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
+{/* 
       <Route path="/" element={<Navigate to="/login" replace />} />
 
       <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/register" element={<Register />} /> */}
 
       {/* All authenticated users */}
       <Route element={<ProtectedRoute />}>

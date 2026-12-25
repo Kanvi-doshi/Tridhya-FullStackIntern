@@ -37,7 +37,7 @@
         icon: Car,
       },
       {
-        name: user?.role_name === "Customer" ? "My Rentals" : "Rentals",
+        name: user?.role_name === "User" ? "My Rentals" : "Rentals",
         path: "/rentals",
         icon: CalendarDays,
       },
