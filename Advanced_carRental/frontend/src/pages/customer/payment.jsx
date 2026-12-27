@@ -137,7 +137,7 @@ const Payments = () => {
 
   if (rentalId && !paymentSuccess) {
     return (
-      <div className="min-h-screen bg-slate-100">
+      <div className="page-gradient min-h-screen text-white">
         <Navbar />
 
         <main className="mx-auto max-w-2xl px-6 py-8">
@@ -155,7 +155,7 @@ const Payments = () => {
               Complete Payment
             </h1>
 
-            <p className="mt-2 text-slate-500">
+            <p className="mt-2 text-black">
               Select your preferred payment method to confirm your rental.
             </p>
           </section>
@@ -255,17 +255,15 @@ const Payments = () => {
     );
   }
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="page-gradient min-h-screen text-white">
       <Navbar />
-
+    
       <main className="mx-auto max-w-7xl px-6 py-8">
         {/* Header */}
-        <section className="mb-8">
-          <p className="mb-1 text-sm font-medium text-blue-600">Customer</p>
-
+        <section className="mb-6">
           <h1 className="text-3xl font-bold text-slate-900">Payments</h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-black">
             View your payment history and transaction details.
           </p>
         </section>
@@ -273,7 +271,7 @@ const Payments = () => {
         {/* Loading */}
         {loading && (
           <div className="flex min-h-60 items-center justify-center rounded-2xl border border-slate-200 bg-white">
-            <div className="flex items-center gap-3 text-slate-500">
+            <div className="flex items-center gap-3 text-black">
               <Loader2 className="h-5 w-5 animate-spin" />
               Loading payments...
             </div>
@@ -296,7 +294,7 @@ const Payments = () => {
               No payments yet
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-black">
               Your payment transactions will appear here.
             </p>
           </div>
@@ -325,7 +323,7 @@ const Payments = () => {
                           {payment.brand} {payment.model}
                         </h2>
 
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-black">
                           Rental #{payment.rental_id}
                         </p>
 
@@ -381,7 +379,7 @@ const Payments = () => {
                           {formatDate(payment.start_date)}
                         </p>
 
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-black">
                           to {formatDate(payment.end_date)}
                         </p>
                       </div>
@@ -427,7 +425,7 @@ const Payments = () => {
                   Complete Payment
                 </h2>
 
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-black">
                   Rental #{selectedPayment.rental_id}
                 </p>
               </div>

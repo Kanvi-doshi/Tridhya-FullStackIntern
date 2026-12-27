@@ -19,7 +19,7 @@ const Pagination = ({ page, totalPages, onPageChange }) => {
         {page}
       </div>
 
-      <span className="text-sm text-slate-500">of {totalPages}</span>
+      <span className="text-sm text-black">of {totalPages}</span>
 
       <button
         onClick={() => onPageChange(page + 1)}

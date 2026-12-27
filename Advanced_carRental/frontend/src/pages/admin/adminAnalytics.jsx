@@ -32,7 +32,7 @@ const AdminAnalytics = () => {
       <>
         <Navbar />
 
-        <div className="flex min-h-screen items-center justify-center">
+        <div className="page-gradient flex min-h-screen items-center justify-center text-white">
           <Loader2 size={40} className="animate-spin text-blue-600" />
         </div>
       </>
@@ -44,7 +44,7 @@ const AdminAnalytics = () => {
       <>
         <Navbar />
 
-        <div className="flex min-h-screen items-center justify-center">
+        <div className="page-gradient flex min-h-screen items-center justify-center text-white">
           <p className="text-red-600">{error}</p>
         </div>
       </>
@@ -55,7 +55,7 @@ const AdminAnalytics = () => {
     <>
       <Navbar />
 
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
+      <div className="page-gradient min-h-screen px-4 py-8 text-white">
         <div className="mx-auto max-w-7xl">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900">Analytics</h1>

@@ -14,7 +14,7 @@ const Welcome = () => {
   const gradient = "bg-gradient-to-r from-[#e0125f]  to-[#8b2cf5]";
 
   return (
-    <div className="min-h-screen bg-[#120c33] text-white">
+    <div className="page-gradient min-h-screen text-white">
       <div className="relative overflow-hidden lg:min-h-[640px]">
         <nav className="relative z-10 flex items-center justify-between px-6 py-5 sm:px-12">
           <span className="text-xl font-black italic tracking-wide">

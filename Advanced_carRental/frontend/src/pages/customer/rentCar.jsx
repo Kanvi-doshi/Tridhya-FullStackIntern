@@ -87,22 +87,22 @@ const RentCar = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-slate-500">Loading car...</p>
+      <div className="page-gradient flex min-h-screen items-center justify-center text-white">
+        <p className="text-black">Loading car...</p>
       </div>
     );
   }
 
   if (!car) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="page-gradient flex min-h-screen items-center justify-center text-white">
         <p className="text-red-500">Car not found.</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="page-gradient min-h-screen text-white">
       <div className="mx-auto max-w-4xl px-6 py-8">
         {/* Back */}
         <button
@@ -121,7 +121,7 @@ const RentCar = () => {
             Book Your Car
           </h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-black">
             Select your rental dates and confirm your booking.
           </p>
         </div>
@@ -137,14 +137,14 @@ const RentCar = () => {
               {car.brand} {car.model}
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-black">
               Registration: {car.registration_number}
             </p>
 
-            <p className="mt-1 text-sm text-slate-500">Year: {car.year}</p>
+            <p className="mt-1 text-sm text-black">Year: {car.year}</p>
 
             <div className="mt-6 border-t border-slate-200 pt-5">
-              <p className="text-sm text-slate-500">Daily Rate</p>
+              <p className="text-sm text-black">Daily Rate</p>
 
               <p className="mt-1 text-2xl font-bold text-slate-900">
                 ₹{Number(car.daily_rate).toLocaleString("en-IN")}
@@ -202,7 +202,7 @@ const RentCar = () => {
             {/* Summary */}
             <div className="mt-6 rounded-xl bg-slate-50 p-4">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Rental Days</span>
+                <span className="text-black">Rental Days</span>
 
                 <span className="font-medium text-slate-900">
                   {numberOfDays}
@@ -210,7 +210,7 @@ const RentCar = () => {
               </div>
 
               <div className="mt-3 flex justify-between text-sm">
-                <span className="text-slate-500">Daily Rate</span>
+                <span className="text-black">Daily Rate</span>
 
                 <span className="font-medium text-slate-900">
                   ₹{Number(car.daily_rate).toLocaleString("en-IN")}

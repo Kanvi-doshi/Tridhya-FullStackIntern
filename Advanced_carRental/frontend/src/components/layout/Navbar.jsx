@@ -1,12 +1,11 @@
   import { useState } from "react";
-  import { Link, useLocation, useNavigate } from "react-router-dom";
+  import { Link, useLocation } from "react-router-dom";
   import {
     Car,
     CalendarDays,
     CreditCard,
     LayoutDashboard,
     User,
-    LogOut,
     Menu,
     X,
   } from "lucide-react";
@@ -14,16 +13,10 @@
   import { useAuth } from "../../context/authContext";
 
   const Navbar = () => {
-    const { user, logout } = useAuth();
-    const navigate = useNavigate();
+    const { user } = useAuth();
     const location = useLocation();
 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-    const handleLogout = () => {
-      logout();
-      navigate("/login");
-    };
 
     const navItems = [
       {
@@ -116,23 +109,8 @@
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600">
                 {getInitials()}
               </div>
-
-              <div className="hidden text-left lg:block">
-                <p className="text-sm font-semibold text-slate-900">
-                  {user?.first_name} {user?.last_name}
-                </p>
-
-                <p className="text-xs text-slate-500">{user?.role_name}</p>
-              </div>
             </Link>
 
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-600"
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden lg:inline">Logout</span>
-            </button>
           </div>
 
           {/* Mobile Menu Button */}
@@ -163,7 +141,6 @@
                   {user?.first_name} {user?.last_name}
                 </p>
 
-                <p className="text-xs text-slate-500">{user?.role_name}</p>
               </div>
             </div>
 
@@ -199,13 +176,6 @@
                 Profile
               </Link>
 
-              <button
-                onClick={handleLogout}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium text-red-600 hover:bg-red-50"
-              >
-                <LogOut className="h-5 w-5" />
-                Logout
-              </button>
             </nav>
           </div>
         )}

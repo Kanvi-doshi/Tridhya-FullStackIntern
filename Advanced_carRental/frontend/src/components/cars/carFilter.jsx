@@ -21,7 +21,7 @@ const CarFilters = ({ filters, setFilters, onReset }) => {
 
         <button
           onClick={onReset}
-          className="flex items-center gap-1 text-sm text-slate-500 transition hover:text-blue-600"
+          className="flex items-center gap-1 text-sm text-black transition hover:text-blue-600"
         >
           <RotateCcw className="h-4 w-4" />
           Reset
@@ -41,7 +41,7 @@ const CarFilters = ({ filters, setFilters, onReset }) => {
             value={filters.brand}
             onChange={handleChange}
             placeholder="e.g. Toyota"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-black placeholder:text-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
 
@@ -55,7 +55,7 @@ const CarFilters = ({ filters, setFilters, onReset }) => {
             name="status"
             value={filters.status}
             onChange={handleChange}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">All</option>
             <option value="Available">Available</option>
@@ -76,7 +76,7 @@ const CarFilters = ({ filters, setFilters, onReset }) => {
             onChange={handleChange}
             placeholder="₹0"
             min="0"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-black placeholder:text-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
 
@@ -93,7 +93,7 @@ const CarFilters = ({ filters, setFilters, onReset }) => {
             onChange={handleChange}
             placeholder="₹5000"
             min="0"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-black placeholder:text-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
 
@@ -107,7 +107,7 @@ const CarFilters = ({ filters, setFilters, onReset }) => {
             name="sort"
             value={filters.sort}
             onChange={handleChange}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">Newest</option>
             <option value="price_asc">Price: Low to High</option>

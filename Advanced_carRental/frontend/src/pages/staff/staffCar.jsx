@@ -231,7 +231,7 @@ const StaffCars = () => {
     <>
       <Navbar />
 
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
+      <div className="page-gradient min-h-screen px-4 py-8 text-white">
         <div className="mx-auto max-w-7xl">
           {/* Header */}
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">

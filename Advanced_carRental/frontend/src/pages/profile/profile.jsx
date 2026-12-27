@@ -8,13 +8,21 @@ import {
   X,
   Trash2,
   Loader2,
+  LogOut,
 } from "lucide-react";
 import Navbar from "../../components/layout/Navbar";
 import api from "../../service/api";
 import { useAuth } from "../../context/authContext";
+import { useNavigate } from "react-router-dom";
 
 const Profile = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
 
   const [profile, setProfile] = useState({
     first_name: "",
@@ -102,10 +110,10 @@ const Profile = () => {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="page-gradient min-h-screen text-white">
       <Navbar />
 
-      <div className="bg-gray-50 px-4 py-5">
+      <div className="px-4 py-5">
         <div className="mx-auto max-w-3xl">
           {/* Header */}
           <div className="mb-3">
@@ -125,7 +133,6 @@ const Profile = () => {
                   {profile.first_name} {profile.last_name}
                 </h2>
 
-                <p className="text-gray-500">{profile.role_name}</p>
               </div>
             </div>
 
@@ -149,7 +156,7 @@ const Profile = () => {
                     value={profile.first_name}
                     onChange={handleChange}
                     disabled={!editMode}
-                    className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 outline-none focus:border-blue-500 disabled:bg-gray-100"
+                    className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-gray-900 outline-none focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-900"
                   />
                 </div>
               </div>
@@ -172,7 +179,7 @@ const Profile = () => {
                     value={profile.last_name}
                     onChange={handleChange}
                     disabled={!editMode}
-                    className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 outline-none focus:border-blue-500 disabled:bg-gray-100"
+                    className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-gray-900 outline-none focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-900"
                   />
                 </div>
               </div>
@@ -193,7 +200,7 @@ const Profile = () => {
                     type="email"
                     value={profile.email}
                     disabled
-                    className="w-full rounded-lg border border-gray-300 bg-gray-100 py-2.5 pl-10 pr-3 text-gray-500"
+                    className="w-full rounded-lg border border-gray-300 bg-gray-100 py-2.5 pl-10 pr-3 text-gray-900"
                   />
                 </div>
               </div>
@@ -216,7 +223,7 @@ const Profile = () => {
                     value={profile.phone}
                     onChange={handleChange}
                     disabled={!editMode}
-                    className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 outline-none focus:border-blue-500 disabled:bg-gray-100"
+                    className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-gray-900 outline-none focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-900"
                   />
                 </div>
               </div>
@@ -268,6 +275,13 @@ const Profile = () => {
                     </button>
                   </>
                 )}
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 rounded-lg border border-red-200 px-5 py-2.5 text-red-700 hover:bg-red-50"
+                >
+                  <LogOut size={18} />
+                  Logout
+                </button>
               </div>
 
               <div>

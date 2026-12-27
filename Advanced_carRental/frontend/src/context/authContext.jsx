@@ -12,7 +12,7 @@ import {
 import api, { setAccessToken } from "../service/api.js";
 
 const AuthContext = createContext(null);
-
+let sessionRestorePromise = null;
 const toUser = (u) => u && { ...u, role_name: u.role?.role_name ?? u.role };
 
 export const AuthProvider = ({ children }) => {
@@ -72,7 +72,8 @@ export const AuthProvider = ({ children }) => {
 
   // REGISTER
   const register = async (userData) => {
-    return await registerUser(userData);
+    await registerUser(userData);
+    return login({ email: userData.email, password: userData.password });
   };
 
   // LOGOUT

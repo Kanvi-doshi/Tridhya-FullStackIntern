@@ -20,7 +20,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <div className="page-gradient flex min-h-screen items-center justify-center text-white">
       <h1 className="text-xl font-semibold">Invalid user role</h1>
     </div>
   );

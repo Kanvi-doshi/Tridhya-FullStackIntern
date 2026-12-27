@@ -14,7 +14,7 @@ const Cars = () => {
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 8,
-    totalCars: 0,
+    total: 0,
     totalPages: 0,
   });
 
@@ -35,12 +35,35 @@ const Cars = () => {
       setLoading(true);
       setError("");
 
-      const response = await getCars({
+      const sortOptions = {
+        price_asc: { sort_by: "daily_rate", order: "asc" },
+        price_desc: { sort_by: "daily_rate", order: "desc" },
+        brand_asc: { sort_by: "brand", order: "asc" },
+        brand_desc: { sort_by: "brand", order: "desc" },
+        year_asc: { sort_by: "year", order: "asc" },
+        year_desc: { sort_by: "year", order: "desc" },
+      };
+
+      const sortParams = sortOptions[filters.sort] ?? {
+        sort_by: "created_at",
+        order: "desc",
+      };
+
+      const params = {
         page: pagination.page,
         limit: pagination.limit,
-        ...filters,
-      });
+        sort_by: sortParams.sort_by,
+        order: sortParams.order,
+      };
 
+      if (filters.search.trim()) params.search = filters.search.trim();
+      if (filters.brand.trim()) params.brand = filters.brand.trim();
+      if (filters.status) params.status = filters.status;
+      if (filters.minPrice !== "") params.min_price = filters.minPrice;
+      if (filters.maxPrice !== "") params.max_price = filters.maxPrice;
+
+      const response = await getCars(params);
+      
       setCars(response.cars);
 
       setPagination((previous) => ({
@@ -93,35 +116,27 @@ const Cars = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="page-gradient min-h-screen text-white">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 text-blue-600">
-            <CarIcon className="h-5 w-5" />
-
-            <span className="text-sm font-medium">Car Rental</span>
-          </div>
-
-          <h1 className="mt-2 text-3xl font-bold text-slate-900">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-slate-900">
             Find Your Perfect Car
           </h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-black">
             Browse our available cars and find the right one for your journey.
           </p>
         </div>
 
-        {/* Search */}
         <form
           onSubmit={handleSearch}
           className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
         >
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-black" />
 
               <input
                 type="text"
@@ -133,7 +148,7 @@ const Cars = () => {
                   }))
                 }
                 placeholder="Search by brand, model or registration number"
-                className="w-full rounded-lg border border-slate-300 py-3 pl-11 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-slate-300 py-3 pl-11 pr-4 text-sm text-black placeholder:text-black outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
@@ -147,7 +162,6 @@ const Cars = () => {
           </div>
         </form>
 
-        {/* Filters */}
         <div className="mb-8">
           <CarFilters
             filters={filters}
@@ -156,15 +170,14 @@ const Cars = () => {
           />
         </div>
 
-        {/* Result Count */}
         {!loading && !error && (
           <div className="mb-5">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-black">
               Showing{" "}
               <span className="font-medium text-slate-900">{cars.length}</span>{" "}
               of{" "}
               <span className="font-medium text-slate-900">
-                {pagination.totalCars}
+                {pagination.total}
               </span>{" "}
               cars
             </p>
@@ -174,7 +187,7 @@ const Cars = () => {
         {/* Loading */}
         {loading && (
           <div className="flex min-h-64 items-center justify-center">
-            <div className="flex items-center gap-3 text-slate-500">
+            <div className="flex items-center gap-3 text-black">
               <LoaderCircle className="h-6 w-6 animate-spin text-blue-600" />
               Loading cars...
             </div>
@@ -195,7 +208,6 @@ const Cars = () => {
           </div>
         )}
 
-        {/* Empty */}
         {!loading && !error && cars.length === 0 && (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
             <CarIcon className="mx-auto h-12 w-12 text-slate-300" />
@@ -204,7 +216,7 @@ const Cars = () => {
               No cars found
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-black">
               Try changing your search or filters.
             </p>
 
@@ -217,7 +229,6 @@ const Cars = () => {
           </div>
         )}
 
-        {/* Cars */}
         {!loading && !error && cars.length > 0 && (
           <>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

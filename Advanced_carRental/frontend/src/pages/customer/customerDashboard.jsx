@@ -58,24 +58,18 @@ useEffect(() => {
     },
   ];
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="page-gradient min-h-screen text-white">
       <Navbar />
       {/* Main */}
       <main className="mx-auto max-w-7xl px-6 py-8">
-        {/* Welcome */}
-        <section className="mb-8">
-          <p className="mb-1 text-sm font-medium text-blue-600">
-            Customer Dashboard
-          </p>
-
+        <section className="mb-6">
           <h1 className="text-3xl font-bold text-slate-900">Welcome back!</h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-slate-900">
             Manage your rentals, payments, and find your next car.
           </p>
         </section>
 
-        {/* Search Cars */}
         <section className="mb-8 rounded-2xl bg-blue-600 p-6 shadow-sm">
           <div className="mb-5">
             <h2 className="text-xl font-semibold text-white">
@@ -111,7 +105,6 @@ useEffect(() => {
           </div>
         </section>
 
-        {/* Stats */}
         <section className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {statCards.map((stat) => {
             const Icon = stat.icon;
@@ -123,7 +116,7 @@ useEffect(() => {
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-slate-500">{stat.title}</p>
+                    <p className="text-sm text-slate-900">{stat.title}</p>
 
                     <p className="mt-2 text-2xl font-bold text-slate-900">
                       {stat.value}
@@ -139,22 +132,20 @@ useEffect(() => {
           })}
         </section>
 
-        {/* Quick Actions */}
         <section>
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-semibold text-slate-900">
+              <h2 className="text-2xl font-semibold text-white">
                 Quick Actions
               </h2>
 
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-md text-slate-900">
                 Manage your car rentals easily.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {/* Browse Cars */}
             <button
               onClick={() => navigate("/cars")}
               className="group rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-md"
@@ -165,7 +156,7 @@ useEffect(() => {
 
               <h3 className="font-semibold text-slate-900">Browse Cars</h3>
 
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-slate-900">
                 Explore available cars and find the right one for your trip.
               </p>
 
@@ -186,7 +177,7 @@ useEffect(() => {
 
               <h3 className="font-semibold text-slate-900">My Rentals</h3>
 
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-slate-900">
                 View your current and previous car rental bookings.
               </p>
 
@@ -207,7 +198,7 @@ useEffect(() => {
 
               <h3 className="font-semibold text-slate-900">Payments</h3>
 
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-slate-900">
                 Check your payment history and payment status.
               </p>
 

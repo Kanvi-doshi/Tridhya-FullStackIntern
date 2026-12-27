@@ -14,7 +14,7 @@ const CarCard = ({ car }) => {
       <div className="p-5">
         {/* Status */}
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+          <span className="text-xs font-medium uppercase tracking-wide text-black">
             {car.brand}
           </span>
 
@@ -35,7 +35,7 @@ const CarCard = ({ car }) => {
         </h3>
 
         {/* Details */}
-        <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-slate-500">
+        <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-black">
           <div className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4" />
             {car.year}
@@ -50,11 +50,11 @@ const CarCard = ({ car }) => {
         {/* Price */}
         <div className="mt-5 flex items-end justify-between border-t border-slate-100 pt-4">
           <div>
-            <p className="text-xs text-slate-500">Daily rate</p>
+            <p className="text-xs text-black">Daily rate</p>
 
             <p className="text-lg font-bold text-slate-900">
               ₹{Number(car.daily_rate).toLocaleString("en-IN")}
-              <span className="text-sm font-normal text-slate-500">/day</span>
+              <span className="text-sm font-normal text-black">/day</span>
             </p>
           </div>
 

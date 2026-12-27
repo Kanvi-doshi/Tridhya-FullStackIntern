@@ -89,17 +89,15 @@ const MyRentals = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="page-gradient min-h-40 screen text-white">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-6 py-8">
         {/* Header */}
-        <div className="mb-8">
-          <p className="mb-1 text-sm font-medium text-blue-600">Customer</p>
-
+        <div className="mb-4">
           <h1 className="text-3xl font-bold text-slate-900">My Rentals</h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-black">
             View and manage your current and previous rentals.
           </p>
         </div>
@@ -107,7 +105,7 @@ const MyRentals = () => {
         {/* Loading */}
         {loading && (
           <div className="flex min-h-60 items-center justify-center rounded-2xl border border-slate-200 bg-white">
-            <div className="flex items-center gap-3 text-slate-500">
+            <div className="flex items-center gap-3 text-black">
               <Loader2 className="h-5 w-5 animate-spin" />
               Loading rentals...
             </div>
@@ -130,7 +128,7 @@ const MyRentals = () => {
               No rentals yet
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-black">
               You haven't rented a car yet. Browse our available cars to get
               started.
             </p>
@@ -164,7 +162,7 @@ const MyRentals = () => {
                         {rental.car?.brand} {rental.car?.model}
                       </h2>
 
-                      <p className="mt-1 text-sm text-slate-500">
+                      <p className="mt-1 text-sm text-black">
                         Registration: {rental.car?.registration_number}
                       </p>
 

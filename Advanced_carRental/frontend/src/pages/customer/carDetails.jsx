@@ -29,22 +29,22 @@ const CarDetails = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-slate-500">Loading car details...</p>
+      <div className="page-gradient flex min-h-screen items-center justify-center text-white">
+        <p className="text-black">Loading car details...</p>
       </div>
     );
   }
 
   if (error || !car) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="page-gradient flex min-h-screen items-center justify-center text-white">
         <p className="text-red-500">{error || "Car not found"}</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="page-gradient min-h-screen text-white">
       <main className="mx-auto max-w-5xl px-6 py-8">
         {/* Back */}
         <button
@@ -76,36 +76,36 @@ const CarDetails = () => {
             {/* Details */}
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <p className="text-sm text-slate-500">Brand</p>
+                <p className="text-sm text-black">Brand</p>
                 <p className="mt-1 font-semibold text-slate-900">{car.brand}</p>
               </div>
 
               <div>
-                <p className="text-sm text-slate-500">Model</p>
+                <p className="text-sm text-black">Model</p>
                 <p className="mt-1 font-semibold text-slate-900">{car.model}</p>
               </div>
 
               <div>
-                <p className="text-sm text-slate-500">Year</p>
+                <p className="text-sm text-black">Year</p>
                 <p className="mt-1 font-semibold text-slate-900">{car.year}</p>
               </div>
 
               <div>
-                <p className="text-sm text-slate-500">Registration Number</p>
+                <p className="text-sm text-black">Registration Number</p>
                 <p className="mt-1 font-semibold text-slate-900">
                   {car.registration_number}
                 </p>
               </div>
 
               <div>
-                <p className="text-sm text-slate-500">Color</p>
+                <p className="text-sm text-black">Color</p>
                 <p className="mt-1 font-semibold text-slate-900">
                   {car.color || "N/A"}
                 </p>
               </div>
 
               <div>
-                <p className="text-sm text-slate-500">Status</p>
+                <p className="text-sm text-black">Status</p>
                 <span
                   className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-medium ${
                     car.status === "Available"
@@ -121,7 +121,7 @@ const CarDetails = () => {
             {/* Price + Rent */}
             <div className="mt-8 flex flex-col gap-5 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm text-slate-500">Daily Rental Rate</p>
+                <p className="text-sm text-black">Daily Rental Rate</p>
 
                 <p className="mt-1 text-3xl font-bold text-slate-900">
                   ₹{Number(car.daily_rate).toLocaleString("en-IN")}

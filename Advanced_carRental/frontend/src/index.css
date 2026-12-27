@@ -7,5 +7,30 @@
 body {
   margin: 0;
   font-family: Inter, system-ui, sans-serif;
-  background-color: #f8fafc;
+  background: linear-gradient(
+    to top right,
+    #020b3d 0%,
+    #0847a8 28%,
+    #159bdc 45%,
+    #0757b5 58%,
+    #02104a 74%,
+    #01052b 100%
+  );
+}
+
+.page-gradient {
+  min-height: 100vh;
+  background: linear-gradient(
+    to top right,
+    #020b3d 0%,
+    #0847a8 28%,
+    #159bdc 45%,
+    #0757b5 58%,
+    #02104a 74%,
+    #01052b 100%
+  );
+}
+
+.page-gradient h1 {
+  color: #fff;
 }

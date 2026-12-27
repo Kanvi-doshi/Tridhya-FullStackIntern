@@ -62,7 +62,7 @@ const StaffDashboard = () => {
       <>
         <Navbar />
 
-        <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="page-gradient flex min-h-screen items-center justify-center text-white">
           <Loader2 size={40} className="animate-spin text-blue-600" />
         </div>
       </>
@@ -74,7 +74,7 @@ const StaffDashboard = () => {
       <>
         <Navbar />
 
-        <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="page-gradient flex min-h-screen items-center justify-center text-white">
           <div className="rounded-xl bg-white p-8 text-center shadow-sm">
             <p className="text-lg font-medium text-red-600">{error}</p>
 
@@ -117,7 +117,7 @@ const StaffDashboard = () => {
     <>
       <Navbar />
 
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
+      <div className="page-gradient min-h-screen px-4 py-8 text-white">
         <div className="mx-auto max-w-7xl">
           {/* Header */}
           <div className="mb-8">
@@ -125,7 +125,7 @@ const StaffDashboard = () => {
               Staff Dashboard
             </h1>
 
-            <p className="mt-1 text-gray-500">Overview of cars and payments</p>
+            <p className="mt-1 text-gray-900">Overview of cars and payments</p>
           </div>
 
           {/* Stats */}
@@ -140,7 +140,7 @@ const StaffDashboard = () => {
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-gray-500">
+                      <p className="text-sm font-medium text-gray-900">
                         {stat.title}
                       </p>
 
@@ -166,7 +166,7 @@ const StaffDashboard = () => {
               </div>
 
               <div>
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-900">
                   Total Completed Revenue
                 </p>
 

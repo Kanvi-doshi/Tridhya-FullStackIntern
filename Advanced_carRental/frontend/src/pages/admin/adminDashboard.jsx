@@ -37,7 +37,7 @@ const AdminDashboard = () => {
       <>
         <Navbar />
 
-        <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="page-gradient flex min-h-screen items-center justify-center text-white">
           <Loader2 size={40} className="animate-spin text-blue-600" />
         </div>
       </>
@@ -49,7 +49,7 @@ const AdminDashboard = () => {
       <>
         <Navbar />
 
-        <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="page-gradient flex min-h-screen items-center justify-center text-white">
           <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
             <p className="text-lg font-medium text-red-600">{error}</p>
 
@@ -102,7 +102,7 @@ const AdminDashboard = () => {
     <>
       <Navbar />
 
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
+      <div className="page-gradient min-h-screen px-4 py-8 text-white">
         <div className="mx-auto max-w-7xl">
           {/* Header */}
           <div className="mb-8">
@@ -110,7 +110,7 @@ const AdminDashboard = () => {
               Admin Dashboard
             </h1>
 
-            <p className="mt-1 text-gray-500">
+            <p className="mt-1 text-gray-900">
               Overview of the car rental system
             </p>
           </div>
@@ -127,7 +127,7 @@ const AdminDashboard = () => {
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-gray-500">
+                      <p className="text-sm font-medium text-gray-900">
                         {card.title}
                       </p>
 
@@ -153,7 +153,7 @@ const AdminDashboard = () => {
               </div>
 
               <div>
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-900">
                   Most Rented Car
                 </p>
 
@@ -163,7 +163,7 @@ const AdminDashboard = () => {
                       {mostRentedCar.brand} {mostRentedCar.model}
                     </p>
 
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-gray-900">
                       {mostRentedCar.registration_number}
                     </p>
 

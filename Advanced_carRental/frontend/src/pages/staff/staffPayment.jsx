@@ -65,7 +65,7 @@ const StaffPayments = () => {
     <>
       <Navbar />
 
-      <div className="min-h-screen bg-gray-50 px-4 py-8">
+      <div className="page-gradient min-h-screen px-4 py-8 text-white">
         <div className="mx-auto max-w-7xl">
           <div className="mb-6">
             <h1 className="text-3xl font-bold text-gray-900">Payments</h1>
